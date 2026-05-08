@@ -10,7 +10,7 @@ def setup_logger(logger_name: str, log_file: str):
     logger = logging.getLogger(logger_name)
     logger.setLevel(logging.INFO)
 
-       # 🔥 Clear old handlers (IMPORTANT FIX)
+    #Clear old handlers (IMPORTANT FIX)
     if logger.hasHandlers():
         logger.handlers.clear()
         

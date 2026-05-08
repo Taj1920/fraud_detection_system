@@ -1,4 +1,4 @@
-import mlflow
+import joblib
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -13,9 +13,11 @@ LOG_FILE = ROOT_DIR / "logs" / "prediction.log"
 logger = setup_logger("prediction",LOG_FILE)
 
 def load_best_model():
-    mlflow.set_tracking_uri("http://mlflow:5000")
-    model = mlflow.pyfunc.load_model("models:/fraud_detection_model/Production")
-    return model
+    try:
+        best_model_path = ROOT_DIR / "models" / "artifacts" / "best_model" / "model.pkl"
+        return joblib.load(best_model_path)
+    except Exception as e:
+        logger.error(f"Model not found in artifacts folder {e}")
 
 #load best model
 model = load_best_model()
@@ -33,9 +35,9 @@ def model_prediction(inp_data):
         df = extract_features(df)
         #predict fraud
         logger.info("model predicting...")
-        probs = model.predict(df)
-        prob = probs[0][1]
-        pred_class = np.argmax(probs,axis=1)[0]
+        pred_class = model.predict(df)[0]
+        prob = model.predict_proba(df)[0][1]
+        
 
         #rules engine
         prediction = apply_rules(df,pred_class,prob)

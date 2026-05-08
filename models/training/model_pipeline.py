@@ -15,9 +15,6 @@ from sklearn.preprocessing import StandardScaler,OneHotEncoder
 from imblearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 
-import mlflow
-import mlflow.sklearn
-from mlflow.tracking import MlflowClient
 
 #Root dir
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -38,15 +35,13 @@ BEST_MODEL_DIR = ARTIFACTS_DIR / "best_model"
 MODELS_ARTIFACTS.mkdir(parents=True, exist_ok=True)
 BEST_MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-#mlflow config
-mlflow.set_tracking_uri("http://localhost:5000")
-mlflow.set_experiment("fraud_detection")
+
 
 def load_dataset(file_path):
     df = pd.read_csv(file_path,index_col=0)
     return df
 
-
+    
 def pipeline():
     logger.info("model pipeline initiated")
 
@@ -109,87 +104,27 @@ def pipeline():
 
     #8. model evaluation
     metrics_result = {}
-    run_ids = {}
     for name,model in trained_models.items():
-        with mlflow.start_run(run_name=name) as run:
-            run_id = run.info.run_id
-            run_ids[name]=run_id
-            logger.info(f"logging {name} to mlflow...")
 
             #Evaluate model
             metrics = model_evaluate(model,X_train,X_test,y_train,y_test,model_name=name)
             metrics_result[name] = metrics
 
-            #log metrics to mlflow
-            for metric_name,value in metrics.items():
-                #log numeric
-                if isinstance(value,(int,float)):
-                    mlflow.log_metric(metric_name,value)
-                #log string
-                elif isinstance(value,str):
-                    mlflow.log_param(metric_name,value)
-                #log large objects as artifacts
-                else:
-                    with open("temp.json","w") as file:
-                        json.dump(value,file)
-                    mlflow.log_artifact("temp.json")
+            #model serialization (save locally)
+            model_path = Path(MODELS_ARTIFACTS) / f"{name}.pkl"
+            logger.info(f"saving {name} in {model_path}...")
+            joblib.dump(model, model_path)
 
 
-
-            #log params
-            if name=="xgb":
-                mlflow.log_param("model","XGBoost")
-            else:
-                mlflow.log_param("model","RandomForest")
-
-            #log model to mlflow
-            mlflow.sklearn.log_model(model,"model",pyfunc_predict_fn="predict_proba")
-
-            #model serialization
-            logger.info(f"saving {name} in artifacts/models...")
-            joblib.dump(model,f"{MODELS_ARTIFACTS}/{name}.pkl")
-
-
-    #9. Serialize best model
+    #9. Find and log best model
     logger.info(f"Finding best model...")
     best_model_name = max(metrics_result,key = lambda x: metrics_result[x]['f1'])
     best_model = trained_models[best_model_name]
-    best_run_id = run_ids[best_model_name]
-
-    #log best model to mlflow
-    client = MlflowClient()
-    logger.info(f"logging best model {best_model_name} and params to mlflow")
-    client.log_param(best_run_id,"best_model",best_model_name)
-    for metric_name,value in metrics_result[best_model_name].items():
-            #log numeric
-            if isinstance(value,(int,float)):
-                client.log_metric(best_run_id,f"best_{metric_name}",value)
-            #log string
-            elif isinstance(value,str):
-                client.log_param(best_run_id,f"best_{metric_name}",value)
-            #log large objects as artifacts
-            else:
-                with open("temp.json","w") as file:
-                    json.dump(value,file)
-                client.log_artifact(best_run_id,"temp.json")
-
-    #register best model in mlflow
-    model_uri = f"runs:/{best_run_id}/model"
-    registered_model = mlflow.register_model(model_uri=model_uri,
-                            name="fraud_detection_model")
-    version = registered_model.version
-    #promote to production
-    client.transition_model_version_stage(
-    name="fraud_detection_model",
-    version=version,
-    stage="Production"
-    )
-
-    logger.info(f"Model v{version} moved to Production")
-
 
     logger.info(f"Best model {best_model_name}.. saving in artifacts/best_model...")
-    joblib.dump(best_model,f"{BEST_MODEL_DIR}/model.pkl")
+    best_model_path = BEST_MODEL_DIR / "model.pkl"
+    joblib.dump(best_model, str(best_model_path))
+    logger.info(f"Best model saved locally to {best_model_path}")
 
     logger.info("model pipeline finished successfully...")
 

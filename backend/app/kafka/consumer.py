@@ -1,4 +1,5 @@
 import json
+import time
 import requests
 from kafka import KafkaConsumer,KafkaProducer
 from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS,TOPIC_NAME,OUTPUT_TOPIC,GROUP_ID
@@ -11,25 +12,40 @@ logger = setup_logger("kafka",ROOT_DIR / "logs" / "kafka.log")
 
 
 #kafka consumer
-consumer = KafkaConsumer(
-    TOPIC_NAME,
-    bootstrap_servers = KAFKA_BOOTSTRAP_SERVERS,
-    group_id = GROUP_ID,
-    value_deserializer = lambda x: json.loads(x.decode("utf-8")),
-    enable_auto_commit = False
-)
+while True:
+    try:
+        consumer = KafkaConsumer(
+            TOPIC_NAME,
+            bootstrap_servers = KAFKA_BOOTSTRAP_SERVERS,
+            group_id = GROUP_ID,
+            value_deserializer = lambda x: json.loads(x.decode("utf-8")),
+            enable_auto_commit = False
+        )
+        logger.info("consumer connected to kafka...")
+        break
+    except Exception as e:
+        logger.error(f"kafka not ready retryig..{e}")
+        time.sleep(5)
 
+        
 #kafka prediciton result producer
-producer = KafkaProducer(
-    bootstrap_servers = KAFKA_BOOTSTRAP_SERVERS,
-    value_serializer = lambda v:json.dumps(v).encode("utf-8")
-)
+while True:
+    try:
+        producer = KafkaProducer(
+            bootstrap_servers = KAFKA_BOOTSTRAP_SERVERS,
+            value_serializer = lambda v:json.dumps(v).encode("utf-8")
+        )
+        logger.info("output producer connected to kafka...")
+        break
+    except Exception as e:
+        logger.error(f"kafka not ready retrying...{e}")
+        time.sleep(5)
 
 for message in consumer:
     data = message.value
     logger.info(f"message: {data}")
     try:
-        response = requests.post("http://127.0.0.1:8000/predict",json = data)
+        response = requests.post("http://fastapi:8000/predict",json = data)
         data = response.json()
 
         producer.send(OUTPUT_TOPIC,value=data)
@@ -40,7 +56,6 @@ for message in consumer:
         logger.info(f"sent prediction: {data}")
 
     except Exception as e:
-
         logger.error(f" An error occured: {e}")
-        raise
+        continue
     
