@@ -58,3 +58,27 @@ def get_transactions():
     finally:
         cursor.close()
         conn.close()
+
+def get_transaction(trans_num):
+    conn = get_connection()
+    cursor=conn.cursor(dictionary=True)
+    try:
+        query = "SELECT * FROM predictions where trans_num = %s"
+        cursor.execute(query,(trans_num,))
+        return cursor.fetchall()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def current_transactions_count():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = "SELECT COUNT(*) AS todays_transactions WHERE DATE(created_at)=CURDATE()"
+        cursor.execute(query)
+        return cursor.fetchone()[0]
+    finally:
+        cursor.close()
+        conn.close()
