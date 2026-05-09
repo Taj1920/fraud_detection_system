@@ -8,6 +8,15 @@ def create_table():
     query = """
     CREATE TABLE IF NOT EXISTS predictions (
         id INT AUTO_INCREMENT PRIMARY KEY,
+        category VARCHAR(50),
+        amt FLOAT,
+        gender VARCHAR(3),
+        state VARCHAR(10),
+        city_pop INTEGER,
+        age INTEGER,
+        hour INTEGER,
+        day INTEGER,
+        distance FLOAT,
         trans_num VARCHAR(50),
         prediction VARCHAR(50),
         fraud_probability FLOAT,

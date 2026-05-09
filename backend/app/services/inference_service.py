@@ -44,7 +44,11 @@ def model_prediction(inp_data):
 
         logger.info(f"trans_num: {trans_num} predicted: {prediction}, fraud_probability: {prob}")
 
-        return {"trans_num":trans_num,"prediction":prediction,"fraud_probability":float(prob)}
+        df["trans_num"]=trans_num
+        df["prediction"]=prediction
+        df["fraud_probability"]=float(prob)
+        return df.to_dict(orient="records")[0]
+
     except Exception as e:
         logger.error(f"Error during prediction {str(e)}")
         raise 
@@ -52,8 +56,8 @@ def model_prediction(inp_data):
 
 if __name__=="__main__":
     test_path = ROOT_DIR / "data" / "fraudTest.csv"
-    df = pd.read_csv(test_path)
-    sam = df[df["is_fraud"]==0].sample().to_dict(orient="records")
+    df = pd.read_csv(test_path,index_col=0)
+    sam = df[df["is_fraud"]==1].sample().to_dict(orient="records")
     print(sam)
     print(model_prediction(sam))
 

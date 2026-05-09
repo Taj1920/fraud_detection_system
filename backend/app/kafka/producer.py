@@ -33,7 +33,7 @@ def stream_data(fraud=0):
     logger.info("producer started...")
     try:
         test_data_path = ROOT_DIR / "data" / "fraudTest.csv"
-        df = pd.read_csv(test_data_path)
+        df = pd.read_csv(test_data_path,index_col=0)
         df = df[df["is_fraud"]==fraud]
         for _,row in df.iterrows():
             data = row.to_dict()
