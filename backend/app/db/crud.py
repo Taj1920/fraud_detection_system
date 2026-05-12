@@ -76,9 +76,10 @@ def current_transactions_count():
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
     try:
-        query = "SELECT COUNT(*) AS todays_transactions WHERE DATE(created_at)=CURDATE()"
+        query = "SELECT COUNT(*) AS todays_transactions FROM predictions WHERE DATE(created_at)=CURDATE()"
         cursor.execute(query)
-        return cursor.fetchone()[0]
+        result = cursor.fetchone()
+        return result["todays_transactions"] if result else 0
     finally:
         cursor.close()
         conn.close()

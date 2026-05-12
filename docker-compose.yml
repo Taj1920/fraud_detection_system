@@ -48,6 +48,8 @@ services:
     depends_on:
       - kafka
       - mysql-db
+    volumes:
+      - .:/app
 
 
 

@@ -1,4 +1,5 @@
 import os
+import sys
 import logging
 
 
@@ -9,6 +10,7 @@ def setup_logger(logger_name: str, log_file: str):
 
     logger = logging.getLogger(logger_name)
     logger.setLevel(logging.INFO)
+    logger.propagate = False
 
     #Clear old handlers (IMPORTANT FIX)
     if logger.hasHandlers():
@@ -23,11 +25,11 @@ def setup_logger(logger_name: str, log_file: str):
     )
 
     # File Handler
-    file_handler = logging.FileHandler(log_file, mode="a")
+    file_handler = logging.FileHandler(log_file, mode="a", encoding="utf-8")
     file_handler.setFormatter(formatter)
 
     # Console Handler
-    stream_handler = logging.StreamHandler()
+    stream_handler = logging.StreamHandler(sys.stdout)
     stream_handler.setFormatter(formatter)
 
     # Add handlers
