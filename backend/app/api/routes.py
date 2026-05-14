@@ -33,7 +33,7 @@ def predict(data: Transaction):
 #transactions
 @router.get("/transactions")
 def get_all_transactions():
-    data=crud.get_transactions()
+    data= crud.get_transactions()
     return data
 
 @router.get("/transactions/sample_transactions/{n_samples}")
@@ -142,9 +142,46 @@ def get_system_health():
 
 
 
-#fraud alerts
-# @router.get("/alerts")
-# def get_fraud_alerts():
-#     data = crud.get_transactions()
-#     df = conv_to_df()
-#     df[df["fraud_probability"]>0.85]["fraud_probability"]
+# fraud alerts
+@router.get("/alerts")
+def get_alerts():
+    data = crud.get_transactions() or []
+    df = conv_to_df(data)
+    if df.empty:
+        return []
+    alerts_df = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.7)]
+    return alerts_df.to_dict(orient="records")
+
+@router.get("/alerts/high")
+def get_high_alerts():
+    data = crud.get_transactions() or []
+    df = conv_to_df(data)
+    if df.empty:
+        return []
+    high_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.9)]
+    return high_alerts.to_dict(orient="records")
+
+@router.get("/alerts/medium")
+def get_high_alerts():
+    data =  crud.get_transactions() or []
+    df = conv_to_df(data)
+    if df.empty:
+        return []
+    med_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"].between(0.7,0.89))]
+    return med_alerts.to_dict(orient="records")
+
+
+@router.get("/alerts/stats")
+def get_stats():
+    data = crud.get_transactions() or []
+    df = conv_to_df(data)
+    if df.empty:
+        return []
+    alerts_df = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.7)]
+    high_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.9)]
+    med_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"].between(0.7,0.89))]
+    total_alerts = int(len(alerts_df))
+    high_alerts = int(len(high_alerts))
+    med_alerts = int(len(med_alerts))
+    return {"total_alerts":total_alerts,"high_alerts":high_alerts,"med_alerts":med_alerts}
+
