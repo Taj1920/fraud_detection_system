@@ -27,3 +27,9 @@ requests==2.31.0
 
 # Env
 python-dotenv==1.0.1
+
+#UI
+streamlit
+streamlit-option-menu
+streamlit-autorefresh
+plotly
