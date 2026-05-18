@@ -258,7 +258,7 @@ def get_alerts():
     try:
         data = crud.get_transactions() or []
         df = conv_to_df(data)
-        if df.empty or "prediciton" not in df.columns:
+        if df.empty or "prediction" not in df.columns:
             return []
         alerts_df = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.7)]
         return alerts_df.to_dict(orient="records")
@@ -275,7 +275,7 @@ def get_high_alerts():
     try:
         data = crud.get_transactions() or []
         df = conv_to_df(data)
-        if df.empty or "prediciton" not in df.columns:
+        if df.empty or "prediction" not in df.columns:
             return []
         high_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.9)]
         return high_alerts.to_dict(orient="records")

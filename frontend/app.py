@@ -2,9 +2,11 @@ import streamlit as st
 from pathlib import Path
 from streamlit_option_menu import option_menu
 from pages.overview import show_overview
-from pages.realtime import show_realtime_transactions
-from pages.analytics import show_state_wise_analytics
+from pages.realtime import show_realtime_transactions,fraud_transactions,non_fraud_transactions
+from pages.analytics import show_analytics
+from pages.alerts import show_alerts
 from streamlit_autorefresh import st_autorefresh
+from api.client import system_health
 
 
 #paths
@@ -15,7 +17,7 @@ logo_path = ROOT_DIR / "frontend" / "assets" / "logo.png"
 st.set_page_config(page_title="Fraud Detection System",page_icon=logo_path,layout="wide")
 
 # Auto refresh every 3 sec
-# st_autorefresh(interval=5000, key="datarefresh")
+st_autorefresh(interval=10000, key="datarefresh")
 
 
 with st.sidebar:
@@ -23,8 +25,8 @@ with st.sidebar:
     st.logo(logo_path,size="large")
     selected = option_menu(
         menu_title=None,  
-        options=["Overview", "Real-time Transactions", "Analytics","Transaction Search","Alerts"], 
-        icons=["house", "activity", "bar-chart","search","bell"],
+        options=["Overview", "Real-time Transactions", "Analytics","Transaction Search","Alerts","System Health"], 
+        icons=["house", "activity", "bar-chart","search","bell","cpu"],
         default_index=0,
         styles={
             "container": {
@@ -45,17 +47,34 @@ with st.sidebar:
             }
         } 
     )
-
+    
 
 
 if selected=="Overview":
+    col1,col2 = st.columns([0.15,1],gap=None)
+    col1.write("")
+    col1.image(logo_path,width=100)
+    col2.subheader("Fraud Detection Dashboard")
+    col2.write("Real-time monitoring and analytics")
     show_overview()
 
 elif selected=="Real-time Transactions":
     show_realtime_transactions()
+    fraud_transactions()
+    non_fraud_transactions()
 
 elif selected=="Analytics":
-    show_state_wise_analytics()
+    show_analytics()
+
+elif selected=="Transaction Search":
+    pass
+
+elif selected=="Alerts":
+    show_alerts()
+
+elif selected=="System Health":
+    data = system_health()
+    st.write(data)
 
     
 

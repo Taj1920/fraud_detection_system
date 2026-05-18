@@ -76,7 +76,8 @@ def category_wise():
     if response.status_code==200:
         return response.json()
     return []
-    
+
+#health
 def system_health():
     response = requests.get(f"{BASE_URL}/health")
     if response.status_code==200:

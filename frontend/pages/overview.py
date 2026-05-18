@@ -1,8 +1,9 @@
 import os
 import pandas as pd
 import streamlit as st
-from api.client import *
+from api.client import analytics_summary
 import plotly.express as px
+from pages.analytics import category_wise_analytics,month_wise_analytics
 
 def show_overview():
     #KPI metrics
@@ -27,12 +28,9 @@ def show_overview():
     with m5.container(border=True,horizontal_alignment="center"):
         st.image(os.path.join("frontend","assets","calendar.png"),width=25)
         st.metric("Today's Transactions",value=data["todays_transactions"],delta=10000,width="content")
-
-    #Fraud by category donut chart
-    category = category_wise()
-    df = pd.DataFrame({"category":category.keys(),
-                       "count":category.values()})
-    fig = px.pie(df,
-                 values="count",
-                 names="category",hole=0.5,title="Fraud by Category")
-    st.plotly_chart(fig)
+        
+    col1,col2 = st.columns(2)
+    with col1:
+        month_wise_analytics()
+    with col2:
+        category_wise_analytics()
