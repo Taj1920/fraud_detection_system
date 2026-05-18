@@ -234,6 +234,7 @@ def get_system_health():
     try:
         producer = KafkaProducer(bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS)
         health_status["kafka"]="running"
+        producer.close()
     except Exception as e:
         logger.error(f"Health check Kafka error: {str(e)}")
         health_status["kafka"]=str(e)
@@ -260,7 +261,7 @@ def get_alerts():
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return []
-        alerts_df = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.7)]
+        alerts_df = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.7)]
         return alerts_df.to_dict(orient="records")
     except Exception as e:
         logger.error(f"Error fetching alerts: {str(e)}")
@@ -277,7 +278,7 @@ def get_high_alerts():
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return []
-        high_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.9)]
+        high_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.9)]
         return high_alerts.to_dict(orient="records")
     except Exception as e:
         logger.error(f"Error fetching high risk alerts: {str(e)}")
@@ -293,7 +294,7 @@ def get_med_alerts():
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return []
-        med_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"].between(0.7,0.89))]
+        med_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"].between(0.7,0.89))]
         return med_alerts.to_dict(orient="records")
     except Exception as e:
         logger.error(f"Error fetching medium risk alerts: {str(e)}")
@@ -311,9 +312,9 @@ def get_stats():
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return {"total_alerts":0,"high_alerts":0,"med_alerts":0}
-        alerts_df = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.7)]
-        high_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"]>=0.9)]
-        med_alerts = df[(df["prediction"].str.startswith("Fraud")) & (df["fraud_probability"].between(0.7,0.89))]
+        alerts_df = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.7)]
+        high_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.9)]
+        med_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"].between(0.7,0.89))]
         total_alerts = int(len(alerts_df))
         high_alerts = int(len(high_alerts))
         med_alerts = int(len(med_alerts))
