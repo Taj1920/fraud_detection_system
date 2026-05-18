@@ -1,8 +1,12 @@
 import joblib
-import json
-from pathlib import Path
 import pandas as pd
 
+import mlflow
+import mlflow.sklearn
+import mlflow.xgboost
+from mlflow.tracking import MlflowClient
+
+from pathlib import Path
 from backend.app.services.feature_engineering import engineer_features,extract_features
 from models.training.train import Trainer
 from models.training.evaluate import model_evaluate
@@ -35,6 +39,9 @@ BEST_MODEL_DIR = ARTIFACTS_DIR / "best_model"
 MODELS_ARTIFACTS.mkdir(parents=True, exist_ok=True)
 BEST_MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
+#mlflow
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+mlflow.set_experiment("fraud_detection_system")
 
 
 def load_dataset(file_path):
@@ -115,10 +122,44 @@ def pipeline():
             logger.info(f"saving {name} in {model_path}...")
             joblib.dump(model, model_path)
 
+            #mlflow
+            with mlflow.start_run(run_name=name) as run:
+                #log metrics
+                logger.info(f"logging metrics to mlflow")
+                mlflow.log_metric("train_data_score",metrics["train_data_score"])
+                mlflow.log_metric("test_data_score",metrics["test_data_score"])
+                mlflow.log_metric("accuracy",metrics["accuracy"])
+                mlflow.log_metric("precision",metrics["precision"])
+                mlflow.log_metric("recall",metrics["recall"])
+                mlflow.log_metric("f1",metrics["f1"])
+                mlflow.log_dict({"confusion_matrix": metrics["confusion_matrix"]}, "confusion_matrix.json")
+
+                #log model
+                logger.info(f"logging model: {name} to mlflow")
+                mlflow.sklearn.log_model(model,"model")
+
+    #Find best model through mlflow
+    logger.info("Finding best model through mlflow...")
+    client = MlflowClient()
+    experiment = client.get_experiment_by_name("fraud_detection_system")
+    best_run = client.search_runs(
+         experiment_ids= [experiment.experiment_id],
+         order_by= ["metrics.f1 DESC"],
+         max_results=1
+    )[0]
+
+    best_run_id = best_run.info.run_id
+    best_metric = best_run.data.metrics["f1"]
+    best_model_name = best_run.data.tags.get("mlflow.runName","Unknown model")
+    logger.info(f"best run id: {best_run_id}")
+    logger.info(f"best metric: {best_metric}")
+    logger.info(f"best model name: {best_model_name}")
+
 
     #9. Find and log best model
-    logger.info(f"Finding best model...")
-    best_model_name = max(metrics_result,key = lambda x: metrics_result[x]['f1'])
+    # logger.info(f"Finding best model...")
+    # best_model_name = max(metrics_result,key = lambda x: metrics_result[x]['f1'])
+    
     best_model = trained_models[best_model_name]
 
     logger.info(f"Best model {best_model_name}.. saving in artifacts/best_model...")
@@ -126,8 +167,25 @@ def pipeline():
     joblib.dump(best_model, str(best_model_path))
     logger.info(f"Best model saved locally to {best_model_path}")
 
-    logger.info("model pipeline finished successfully...")
 
+    #register best model
+    logger.info(f"Registering best model: {best_model_name} to mlflow")
+
+    registry_name = "fraud_detection_model"
+    model_uri = f"runs:/{best_run_id}/model"
+    registered_model = mlflow.register_model(model_uri=model_uri,name=registry_name)
+    
+    #move best model to stage
+    logger.info(f"Moving best model: {best_model_name} to Production")
+    client.set_registered_model_alias(
+         name=registry_name,
+         alias="production",
+         version=registered_model.version
+    )
+
+    logger.info(f"Model registered! Version {registered_model.version} is now aliased as '@production'.")
+
+    logger.info("model pipeline finished successfully...")
     return metrics_result
 
 

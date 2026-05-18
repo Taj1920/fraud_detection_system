@@ -1,6 +1,7 @@
 import joblib
 import numpy as np
 import pandas as pd
+import mlflow.sklearn
 from pathlib import Path
 from backend.app.services.feature_engineering import engineer_features,extract_features
 from backend.app.services.rules_engine import apply_rules
@@ -12,10 +13,15 @@ ROOT_DIR = Path(__file__).resolve().parents[3]
 LOG_FILE = ROOT_DIR / "logs" / "prediction.log"
 logger = setup_logger("prediction",LOG_FILE)
 
+#mlflow
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
 def load_best_model():
     try:
-        best_model_path = ROOT_DIR / "models" / "artifacts" / "best_model" / "model.pkl"
-        return joblib.load(best_model_path)
+        # best_model_path = ROOT_DIR / "models" / "artifacts" / "best_model" / "model.pkl"
+        # return joblib.load(best_model_path)
+        model = mlflow.sklearn.load_model("models:/fraud_detection_model@production")
+        return model
     except Exception as e:
         logger.error(f"Model not found in artifacts folder {e}")
 
