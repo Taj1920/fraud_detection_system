@@ -3,13 +3,14 @@ import joblib
 from fastapi import APIRouter,status,HTTPException
 from backend.app.services.inference_service import model_prediction
 from backend.app.schemas.transaction import Transaction 
-from backend.app.schemas.response import ModelResponse
+from backend.app.schemas.response import ModelResponse,SystemHealth,TransactionResponse
 from backend.app.db import crud
 from pathlib import Path
 from backend.app.db.db import get_connection
 from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS
 from kafka import KafkaProducer
 from utils.logger import setup_logger
+from typing import List
 
 router = APIRouter()
 
@@ -50,7 +51,7 @@ def get_all_transactions():
             detail="Database connection error"
         )
 
-@router.get("/transactions/sample_transactions/{n_samples}")
+@router.get("/transactions/sample_transactions/{n_samples}",response_model=List[TransactionResponse])
 def get_sample_data(n_samples:int=10):
     try:
         if n_samples<=0:
@@ -67,7 +68,7 @@ def get_sample_data(n_samples:int=10):
             detail = "Failed to fetch sample data"
         )
 
-@router.get("/transactions/fraud",status_code=status.HTTP_200_OK)
+@router.get("/transactions/fraud",status_code=status.HTTP_200_OK,response_model=List[TransactionResponse])
 def get_fraud():
     try:
         data = crud.get_transactions() or []
@@ -83,7 +84,7 @@ def get_fraud():
             detail="Error processing transaction data"
         )
 
-@router.get("/transactions/not_fraud",status_code=status.HTTP_200_OK)
+@router.get("/transactions/not_fraud",status_code=status.HTTP_200_OK,response_model=List[TransactionResponse])
 def get_non_fraud():
     try:
         data = crud.get_transactions() or []
@@ -212,7 +213,7 @@ def get_frauds_by_category():
         
 
 #system health
-@router.get("/health",status_code=status.HTTP_200_OK)
+@router.get("/health",status_code=status.HTTP_200_OK,response_model=SystemHealth)
 def get_system_health():
     health_status = {
         "api": "running",
