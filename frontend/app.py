@@ -85,6 +85,8 @@ st.write("test")
 st.write("test mode module")
 st.write("test mode module")
 st.write("test mode module")
+st.text("test module by taj")
+st.text("test module by taj")
 st.write("test mode module")
 st.write("test mode module by ram")
 
