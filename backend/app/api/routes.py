@@ -200,7 +200,7 @@ def get_frauds_by_category():
         if df.empty or "prediction" not in df.columns:
             return {}
 
-        df = df[df["prediction"].str.startswith("Fraud")]
+        df = df[df["prediction"].str.startswith("Fraud",na=False)]
         category = df.groupby("category")["prediction"].count()
         return category.to_dict()
     except Exception as e:
