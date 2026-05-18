@@ -1,4 +1,4 @@
-import joblib
+import os
 import numpy as np
 import pandas as pd
 import mlflow.sklearn
@@ -6,7 +6,8 @@ from pathlib import Path
 from backend.app.services.feature_engineering import engineer_features,extract_features
 from backend.app.services.rules_engine import apply_rules
 from utils.logger import setup_logger
-
+from dotenv import load_dotenv
+load_dotenv()
 
 #logger
 ROOT_DIR = Path(__file__).resolve().parents[3]
@@ -14,7 +15,8 @@ LOG_FILE = ROOT_DIR / "logs" / "prediction.log"
 logger = setup_logger("prediction",LOG_FILE)
 
 #mlflow
-mlflow.set_tracking_uri("http://127.0.0.1:5000")
+TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI")
+mlflow.set_tracking_uri(TRACKING_URI)
 
 def load_best_model():
     try:

@@ -1,4 +1,21 @@
 services:
+  # MLflow Tracking Server
+  mlflow-server:
+    image: python:3.10-slim
+    container_name: mlflow-server
+    ports:
+      - "5000:5000"
+    volumes:
+      # Maps a folder named 'mlflow_data' in your project root to store the DB and artifacts safely
+      - ./mlflow_data:/mlflow_data
+    command: >
+      bash -c "pip install mlflow && 
+      mlflow server 
+      --backend-store-uri sqlite:////mlflow_data/mlflow.db 
+      --default-artifact-root /mlflow_data/mlartifacts 
+      --host 0.0.0.0 
+      --port 5000
+      --allowed-hosts '*'"
 
   # MySQL
   mysql-db:
@@ -48,10 +65,9 @@ services:
     depends_on:
       - kafka
       - mysql-db
+      - mlflow-server
     volumes:
       - .:/app
-
-
 
   producer:
     build: .
@@ -69,9 +85,10 @@ services:
     command: python -m backend.app.kafka.consumer
     depends_on:
       - kafka
+      - mlflow-server
+      - fastapi
     env_file:
       - .env
-
 
   # DB Consumer
   db-consumer:
@@ -83,7 +100,6 @@ services:
     depends_on:
       - kafka
       - mysql-db
-
 
 volumes:
   mysql_data:

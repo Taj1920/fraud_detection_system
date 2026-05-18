@@ -1,9 +1,9 @@
 import joblib
 import pandas as pd
+import os
 
 import mlflow
 import mlflow.sklearn
-import mlflow.xgboost
 from mlflow.tracking import MlflowClient
 
 from pathlib import Path
@@ -18,7 +18,8 @@ from xgboost import XGBClassifier
 from sklearn.preprocessing import StandardScaler,OneHotEncoder
 from imblearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
-
+from dotenv import load_dotenv
+load_dotenv()
 
 #Root dir
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -40,7 +41,8 @@ MODELS_ARTIFACTS.mkdir(parents=True, exist_ok=True)
 BEST_MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
 #mlflow
-mlflow.set_tracking_uri("http://127.0.0.1:5000")
+TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI")
+mlflow.set_tracking_uri(TRACKING_URI)
 mlflow.set_experiment("fraud_detection_system")
 
 

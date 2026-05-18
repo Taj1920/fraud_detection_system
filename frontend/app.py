@@ -17,7 +17,7 @@ logo_path = ROOT_DIR / "frontend" / "assets" / "logo.png"
 st.set_page_config(page_title="Fraud Detection System",page_icon=logo_path,layout="wide")
 
 # Auto refresh every 3 sec
-st_autorefresh(interval=10000, key="datarefresh")
+st_autorefresh(interval=3000, key="datarefresh")
 
 
 with st.sidebar:
