@@ -214,3 +214,6 @@ logs/*.log
 #model artifacts
 models/artifacts
 
+#mlflow
+mlartifacts/
+mlflow.db
