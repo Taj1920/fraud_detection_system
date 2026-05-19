@@ -11,6 +11,7 @@ from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS
 from kafka import KafkaProducer
 from utils.logger import setup_logger
 from typing import List
+from datetime import datetime
 
 router = APIRouter()
 
@@ -120,32 +121,67 @@ def get_specific_transaction(trans_num:str):
         )
 
 
+
 #analytics
 @router.get("/analytics/summary",status_code=status.HTTP_200_OK)
-def get_summary():
+def get_summary(days:int=7):
     try:
-        data = crud.get_transactions() or []
-        df = conv_to_df(data)
-        if df.empty or "prediction" not in df.columns:
-            return {
-            "total_transactions": 0,
-            "fraud_transactions": 0,
-            "non_fraud_transactions": 0,
-            "fraud_rate": 0.0,
-            "todays_transactions": int(crud.current_transactions_count() or 0),
-        }
-            
-        total_transactions = int(len(df))
-        fraud_transactions = int(df["prediction"][df["prediction"].str.startswith("Fraud", na=False)].count())
-        non_fraud_transactions = int(df["prediction"][df["prediction"].str.startswith("Not", na=False)].count())
-        fraud_rate = float((fraud_transactions / total_transactions) * 100) if total_transactions else 0.0
-        todays_trans = int(crud.current_transactions_count() or 0)
+        
+        current_result = crud.current_transactions(days) or {}
+        previous_result = crud.prev_transactions(days) or {}
+        #Extract values
+        current_total = current_result["total_transactions"] or 0
+        previous_total = previous_result["total_transactions"] or 0
+
+        current_amount = current_result["total_amount"] or 0
+        previous_amount = previous_result["total_amount"] or 0
+
+        current_fraud = current_result["fraud_transactions"] or 0
+        previous_fraud = previous_result["fraud_transactions"] or 0
+        
+        #percentage calculation
+        def percentage_change(current,previous):
+            if previous==0:
+                return 0
+            return round(
+                ((current-previous)/previous)*100,
+                2
+                )
+        
+        total_change = percentage_change(current_total,previous_total)
+        amount_change = percentage_change(current_amount,previous_amount)
+        fraud_change = percentage_change(current_fraud,previous_fraud)
+
+        #fraud rate
+        current_fraud_rate = round(
+                        (current_fraud/current_total)*100,
+                        2) if current_total!=0 else 0
+        previous_fraud_rate = round(
+                        (previous_fraud/previous_total)*100,
+                        2) if previous_total!=0 else 0
+        fraud_rate_change = round(
+            ((current_fraud_rate-previous_fraud_rate)/previous_fraud_rate)*100,
+            2
+        )  if previous_fraud_rate!=0 else 0
+
         return {
-            "total_transactions": total_transactions,
-            "fraud_transactions": fraud_transactions,
-            "non_fraud_transactions": non_fraud_transactions,
-            "fraud_rate": fraud_rate,
-            "todays_transactions": todays_trans,
+            "time_range":f"{days} days",
+            "total_transactions": {
+                "value":current_total,
+                "change":total_change
+            },
+            "fraud_transactions": {
+                "value":current_fraud,
+                "change":fraud_change
+            },
+            "fraud_rate": {
+                "value":current_fraud_rate,
+                "change":fraud_rate_change
+            },
+            "total_amount": {
+                "value":round(current_amount,2),
+                "change":amount_change
+            },
         }
     except Exception as e:
         logger.error(f"Error generating summary analytics {str(e)}")
