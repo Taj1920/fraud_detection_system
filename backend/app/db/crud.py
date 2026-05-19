@@ -72,14 +72,43 @@ def get_transaction(trans_num):
         cursor.close()
         conn.close()
 
-def current_transactions_count():
+def current_transactions(days):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
     try:
-        query = "SELECT COUNT(*) AS todays_transactions FROM predictions WHERE DATE(created_at)=CURDATE()"
-        cursor.execute(query)
+        query = """
+                SELECT COUNT(*) AS total_transactions,
+                       SUM(amt) AS total_amount,
+                       SUM(CASE WHEN prediction LIKE 'Fraud%' THEN 1 ELSE 0 END)
+                          AS fraud_transactions
+                FROM predictions
+                WHERE created_at>= NOW() - INTERVAL %s DAY
+        """
+        cursor.execute(query,(days,))
         result = cursor.fetchone()
-        return result["todays_transactions"] if result else 0
+        return result
+    finally:
+        cursor.close()
+        conn.close()
+
+def prev_transactions(days):
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT COUNT(*) AS total_transactions,
+                       SUM(amt) AS total_amount,
+                       SUM(CASE WHEN prediction LIKE 'Fraud%' THEN 1 ELSE 0 END)
+                          AS fraud_transactions
+                FROM predictions
+                WHERE created_at BETWEEN
+                      NOW() - INTERVAL %s DAY
+                      AND
+                      NOW() - INTERVAL %s DAY
+        """
+        cursor.execute(query,(days*2,days))
+        result = cursor.fetchone()
+        return result
     finally:
         cursor.close()
         conn.close()
