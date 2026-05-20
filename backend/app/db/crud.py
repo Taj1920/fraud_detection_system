@@ -34,19 +34,21 @@ def insert_prediction(data: dict):
     conn.close()
 
 
-def get_samples(n_samples):
+def get_recent_transactions(n_samples):
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
     try:
         query = "SELECT * FROM predictions ORDER BY id DESC LIMIT %s"
         cursor.execute(query,(n_samples,))
         return cursor.fetchall()
+    except Exception as e:
+        return None
     finally:
         cursor.close()
         conn.close()
 
 
-def get_transactions():
+def get_all_transactions():
     conn=get_connection()
     cursor = conn.cursor(dictionary=True)
     try:
@@ -87,6 +89,8 @@ def current_transactions(days):
         cursor.execute(query,(days,))
         result = cursor.fetchone()
         return result
+    except Exception as e:
+        return None
     finally:
         cursor.close()
         conn.close()
@@ -109,6 +113,91 @@ def prev_transactions(days):
         cursor.execute(query,(days*2,days))
         result = cursor.fetchone()
         return result
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_fraud_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT * FROM predictions WHERE prediction LIKE 'Fraud%'
+                """
+        cursor.execute(query)
+        return cursor.fetchall()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_non_fraud_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT * FROM predictions WHERE prediction='Not Fraud'
+                """
+        cursor.execute(query)
+        return cursor.fetchall()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_alert_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT * FROM predictions 
+                WHERE prediction LIKE 'Fraud%'
+                      AND
+                      fraud_probability>=0.7
+
+                """
+        cursor.execute(query)
+        return cursor.fetchall()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_high_alert_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+            SELECT * FROM predictions 
+            WHERE prediction LIKE 'Fraud%'
+                AND
+                fraud_probability>=0.9
+                """
+        cursor.execute(query)
+        return cursor.fetchall()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_medium_alert_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+            SELECT * FROM predictions 
+            WHERE prediction LIKE 'Fraud%'
+                AND
+                fraud_probability BETWEEN 0.7 AND 0.89
+                """
+        cursor.execute(query)
+        return cursor.fetchall()
+    except Exception as e:
+        return None
     finally:
         cursor.close()
         conn.close()
