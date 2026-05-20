@@ -43,7 +43,7 @@ def predict(data: Transaction):
 @router.get("/transactions",status_code=status.HTTP_200_OK)
 def get_all_transactions():
     try:
-        data= crud.get_transactions()
+        data= crud.get_all_transactions()
         return data or []
     except Exception as e:
         logger.error(f"Database error: {str(e)}")
@@ -52,13 +52,13 @@ def get_all_transactions():
             detail="Database connection error"
         )
 
-@router.get("/transactions/sample_transactions/{n_samples}",response_model=List[TransactionResponse])
-def get_sample_data(n_samples:int=10):
+@router.get("/transactions/recent_transactions",response_model=List[TransactionResponse])
+def get_recent_data(n_samples:int=10):
     try:
         if n_samples<=0:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                                 detail="n_samples must be greater than zero")
-        samples = crud.get_samples(n_samples)
+        samples = crud.get_recent_transactions(n_samples)
         return samples or []
     except HTTPException:
         raise
@@ -72,12 +72,8 @@ def get_sample_data(n_samples:int=10):
 @router.get("/transactions/fraud",status_code=status.HTTP_200_OK,response_model=List[TransactionResponse])
 def get_fraud():
     try:
-        data = crud.get_transactions() or []
-        df = conv_to_df(data)
-        if df.empty or "prediction" not in df.columns:
-            return []
-        fraud_data = df[df["prediction"].astype(str).str.startswith("Fraud", na=False)]
-        return fraud_data.to_dict(orient="records")
+        data = crud.get_fraud_transactions() or []
+        return data
     except Exception as e:
         logger.error(f"Error processing fraud transactions: {str(e)}")
         raise HTTPException(
@@ -88,12 +84,8 @@ def get_fraud():
 @router.get("/transactions/not_fraud",status_code=status.HTTP_200_OK,response_model=List[TransactionResponse])
 def get_non_fraud():
     try:
-        data = crud.get_transactions() or []
-        df = conv_to_df(data)
-        if df.empty or "prediction" not in df.columns:
-            return []
-        non_fraud_data = df[df["prediction"].astype(str).str.startswith("Not", na=False)]
-        return non_fraud_data.to_dict(orient="records")
+        data = crud.get_non_fraud_transactions() or []
+        return data
     except Exception as e:
         logger.error(f"Error processing non fraud transactions: {str(e)}")
         raise HTTPException(
@@ -194,12 +186,11 @@ def get_summary(days:int=7):
 def get_month_trends():
     try:
         #month wise fraud count
-        data = crud.get_transactions()
+        data = crud.get_fraud_transactions()
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return {}
         
-        df = df[df["prediction"].str.startswith("Fraud",na=False)]
         df["created_at"] = pd.to_datetime(df["created_at"])
         df["month"] = df["created_at"].dt.month_name()
         data = df.groupby("month")["prediction"].count()
@@ -215,11 +206,10 @@ def get_month_trends():
 def get_state_trends():
     try:
         #state wise fraud count
-        data = crud.get_transactions()
+        data = crud.get_fraud_transactions()
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return {}
-        df = df[df["prediction"].str.startswith("Not",na=False)]
         data = df.groupby("state")["prediction"].count()
         return data.to_dict()
     except Exception as e:
@@ -232,12 +222,11 @@ def get_state_trends():
 @router.get("/analytics/category-wise-fraud",status_code=status.HTTP_200_OK)
 def get_frauds_by_category():
     try:
-        data = crud.get_transactions()
+        data = crud.get_fraud_transactions()
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return {}
 
-        df = df[df["prediction"].str.startswith("Fraud",na=False)]
         category = df.groupby("category")["prediction"].count()
         return category.to_dict()
     except Exception as e:
@@ -294,12 +283,8 @@ def get_system_health():
 @router.get("/alerts",status_code=status.HTTP_200_OK)
 def get_alerts():
     try:
-        data = crud.get_transactions() or []
-        df = conv_to_df(data)
-        if df.empty or "prediction" not in df.columns:
-            return []
-        alerts_df = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.7)]
-        return alerts_df.to_dict(orient="records")
+        data = crud.get_alert_transactions() or []
+        return data
     except Exception as e:
         logger.error(f"Error fetching alerts: {str(e)}")
         raise HTTPException(
@@ -311,12 +296,8 @@ def get_alerts():
 @router.get("/alerts/high",status_code=status.HTTP_200_OK)
 def get_high_alerts():
     try:
-        data = crud.get_transactions() or []
-        df = conv_to_df(data)
-        if df.empty or "prediction" not in df.columns:
-            return []
-        high_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.9)]
-        return high_alerts.to_dict(orient="records")
+        data = crud.get_high_alert_transactions() or []
+        return data
     except Exception as e:
         logger.error(f"Error fetching high risk alerts: {str(e)}")
         raise HTTPException(
@@ -327,12 +308,8 @@ def get_high_alerts():
 @router.get("/alerts/medium",status_code=status.HTTP_200_OK)
 def get_med_alerts():
     try:
-        data =  crud.get_transactions() or []
-        df = conv_to_df(data)
-        if df.empty or "prediction" not in df.columns:
-            return []
-        med_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"].between(0.7,0.89))]
-        return med_alerts.to_dict(orient="records")
+        data =  crud.get_medium_alert_transactions() or []
+        return data
     except Exception as e:
         logger.error(f"Error fetching medium risk alerts: {str(e)}")
         raise HTTPException(
@@ -345,7 +322,7 @@ def get_med_alerts():
 @router.get("/alerts/stats",status_code=status.HTTP_200_OK)
 def get_stats():
     try:
-        data = crud.get_transactions() or []
+        data = crud.get_all_transactions() or []
         df = conv_to_df(data)
         if df.empty or "prediction" not in df.columns:
             return {"total_alerts":0,"high_alerts":0,"med_alerts":0}
