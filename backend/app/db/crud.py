@@ -201,3 +201,107 @@ def get_medium_alert_transactions():
     finally:
         cursor.close()
         conn.close()
+
+def todays_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT COUNT(*) AS todays_transactions,
+                SUM(amt) AS total_amt_today
+                FROM predictions
+                WHERE DATE(created_at)=CURDATE()
+                """
+        cursor.execute(query)
+        return cursor.fetchone()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def yesterdays_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT COUNT(*) AS yesterdays_transactions,
+                SUM(amt) AS total_amt_yesterday
+                FROM predictions
+                WHERE DATE(created_at)=CURDATE() - INTERVAL 1 DAY
+                """
+        cursor.execute(query)
+        return cursor.fetchone()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def todays_fraud_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT COUNT(*) AS todays_fraud
+                FROM predictions
+                WHERE prediction LIKE 'Fraud%' AND DATE(created_at)=CURDATE()
+                """
+        cursor.execute(query)
+        return cursor.fetchone()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def yesterdays_fraud_transactions():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT COUNT(*) AS yesterdays_fraud
+                FROM predictions
+                WHERE prediction LIKE 'Fraud%' AND DATE(created_at)=CURDATE() - INTERVAL 1 DAY
+                """
+        cursor.execute(query)
+        return cursor.fetchone()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def todays_high_risk():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT COUNT(*) AS todays_high_risk
+                FROM predictions
+                WHERE fraud_probability>=0.9 AND DATE(created_at)=CURDATE()
+                """
+        cursor.execute(query)
+        return cursor.fetchone()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()
+
+def yesterdays_high_risk():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        query = """
+                SELECT COUNT(*) AS yesterdays_high_risk
+                FROM predictions
+                WHERE fraud_probability>=0.9 AND DATE(created_at)=CURDATE() - INTERVAL 1 DAY
+                """
+        cursor.execute(query)
+        return cursor.fetchone()
+    except Exception as e:
+        return None
+    finally:
+        cursor.close()
+        conn.close()

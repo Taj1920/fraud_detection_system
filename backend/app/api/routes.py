@@ -192,7 +192,7 @@ def get_month_trends():
             return {}
         
         df["created_at"] = pd.to_datetime(df["created_at"])
-        df["month"] = df["created_at"].dt.month_name()
+        df["month"] = df["created_at"].dt.strftime("%B %d")
         data = df.groupby("month")["prediction"].count()
         return data.to_dict()
     except Exception as e:
@@ -241,17 +241,17 @@ def get_frauds_by_category():
 @router.get("/health",status_code=status.HTTP_200_OK,response_model=SystemHealth)
 def get_system_health():
     health_status = {
-        "api": "running",
-        "database": "disconnected",
-        "kafka": "disconnected",
-        "model": "not loaded"
+        "api": True,
+        "database": False,
+        "kafka": False,
+        "model": False
     }
     
     #mysql-database
     try:
         conn=get_connection()
         if conn.is_connected():
-            health_status["database"] = "connected"
+            health_status["database"] = True
     except Exception as e:
         logger.error(f"Health check DB error: {str(e)}")
         health_status["database"]=str(e)
@@ -259,7 +259,7 @@ def get_system_health():
     #kafka
     try:
         producer = KafkaProducer(bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS)
-        health_status["kafka"]="running"
+        health_status["kafka"]=True
         producer.close()
     except Exception as e:
         logger.error(f"Health check Kafka error: {str(e)}")
@@ -270,7 +270,7 @@ def get_system_health():
         ROOT_DIR = Path(__file__).resolve().parents[3]
         best_model_path = ROOT_DIR / "models" / "artifacts" / "best_model" / "model.pkl"
         joblib.load(best_model_path)
-        health_status["model"]="loaded"
+        health_status["model"]=True
     except Exception as e:
         logger.error(f"Health check model error: {str(e)}")
         health_status["model"]=str(e)
@@ -322,19 +322,59 @@ def get_med_alerts():
 @router.get("/alerts/stats",status_code=status.HTTP_200_OK)
 def get_stats():
     try:
-        data = crud.get_all_transactions() or []
-        df = conv_to_df(data)
-        if df.empty or "prediction" not in df.columns:
-            return {"total_alerts":0,"high_alerts":0,"med_alerts":0}
-        alerts_df = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.7)]
-        high_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"]>=0.9)]
-        med_alerts = df[(df["prediction"].str.startswith("Fraud",na=False)) & (df["fraud_probability"].between(0.7,0.89))]
-        total_alerts = int(len(alerts_df))
-        high_alerts = int(len(high_alerts))
-        med_alerts = int(len(med_alerts))
-        return {"total_alerts":total_alerts,
-                "high_alerts":high_alerts,
-                "med_alerts":med_alerts}
+        #Transactions today and percentage change
+        todays_total_transactions = crud.todays_transactions()["todays_transactions"] or 0
+        yesterdays_total_transactions = crud.yesterdays_transactions()["yesterdays_transactions"] or 0
+        total_change = round(
+            ((todays_total_transactions-yesterdays_total_transactions)/yesterdays_total_transactions)*100,
+            2
+        ) if yesterdays_total_transactions!=0 else 0
+        #flagged transactions and percentage change
+        todays_fraud  = crud.todays_fraud_transactions()["todays_fraud"] or 0
+        yesterdays_fraud = crud.yesterdays_fraud_transactions()["yesterdays_fraud"] or 0
+        fraud_change = round(
+            ((todays_fraud-yesterdays_fraud)/yesterdays_fraud)*100,
+            2
+        ) if yesterdays_fraud!=0 else 0
+
+        #high risk transactions and percentage change
+        todays_high = crud.todays_high_risk()["todays_high_risk"] or 0
+        yesterdays_high = crud.yesterdays_high_risk()["yesterdays_high_risk"] or 0
+        high_risk_change = round(
+            ((todays_high-yesterdays_high)/yesterdays_high)*100,
+            2
+        ) if yesterdays_high!=0 else 0
+
+        #total amount and percentage change
+        todays_amount = crud.todays_transactions()["total_amt_today"] or 0
+        yesterdays_amount = crud.yesterdays_transactions()["total_amt_yesterday"] or 0
+        amount_change = round(
+            ((todays_amount-yesterdays_amount)/yesterdays_amount)*100,
+            2
+        ) if yesterdays_amount!=0 else 0
+
+        return {
+            "transactions_today":{
+              "value":todays_total_transactions,
+              "change":total_change
+              },
+
+            "flagged_transactions":{
+                "value":todays_fraud,
+             "change":fraud_change
+             }, 
+            
+            "high_risk":{
+                "value":todays_high,
+                "change":high_risk_change
+            },
+
+            "total_amount":{
+                "value":todays_amount,
+                "change":amount_change
+            }
+            }
+        
     except Exception as e:
         logger.error(f"Error fetching alerts stats: {str(e)}")
         raise HTTPException(
