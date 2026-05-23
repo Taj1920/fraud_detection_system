@@ -17,10 +17,10 @@ class ModelResponse(BaseModel):
 
 
 class SystemHealth(BaseModel):
-    api:str
-    database:str
-    kafka:str
-    model:str
+    api:bool
+    database:bool
+    kafka:bool
+    model:bool
 
 class TransactionResponse(BaseModel):
     id: int
