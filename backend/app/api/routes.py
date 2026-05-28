@@ -235,7 +235,24 @@ def get_frauds_by_category():
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to fetch category wise frauds"
         )
-        
+
+@router.get("/analytics/hourly-transaction",status_code=status.HTTP_200_OK)
+def get_hourly_transaction():
+    try:
+        data = crud.get_fraud_transactions() or []
+        df = conv_to_df(data)
+        if df.empty or "created_at" not in df.columns:
+            return {}
+        df["created_at"] = pd.to_datetime(df["created_at"])
+        df["time"]=df["created_at"].dt.hour
+        hour = df.groupby("time")["amt"].sum()  
+        return  hour.to_dict()
+    except Exception as e:
+        logger.error(f"Error fetching hourly transactions: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to fetch hourly transactins"
+        )
 
 #system health
 @router.get("/health",status_code=status.HTTP_200_OK,response_model=SystemHealth)
