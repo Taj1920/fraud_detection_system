@@ -169,7 +169,7 @@ def get_summary(days:int=7):
             "fraud_rate": {
                 "value":current_fraud_rate,
                 "change":fraud_rate_change
-            },
+             },
             "total_amount": {
                 "value":round(current_amount,2),
                 "change":amount_change
@@ -391,7 +391,6 @@ def get_stats():
                 "change":amount_change
             }
             }
-        
     except Exception as e:
         logger.error(f"Error fetching alerts stats: {str(e)}")
         raise HTTPException(
