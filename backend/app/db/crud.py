@@ -63,7 +63,7 @@ def get_all_transactions():
 
 def get_transaction(trans_num):
     conn = get_connection()
-    cursor=conn.cursor(dictionary=True)
+    cursor = conn.cursor(dictionary=True)
     try:
         query = "SELECT * FROM predictions where trans_num = %s"
         cursor.execute(query,(trans_num,))
