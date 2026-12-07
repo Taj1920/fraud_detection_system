@@ -1,0 +1,31 @@
+from pydantic_settings import BaseSettings,SettingsConfigDict
+from pydantic import SecretStr
+
+class Settings(BaseSettings):
+    #kafka variables
+    kafka_bootstrap_servers : str = "kafka server"
+
+    topic_name :str = "transactions"
+
+    output_topic :str = "prediction_results"
+
+    group_id: str = "fraud_group"
+
+    cluster_id:str = "your_cluster_id"
+
+    #mysql- database
+
+    db_host : str = "db-host-name"
+    db_user : str = "user_name"
+    db_password : SecretStr = None | None
+    db_name : str  = "db_name"
+    db_port : int = 3306
+
+    #mlflow
+    mlflow_tracking_uri : str = "http://mlflow-server.."
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
