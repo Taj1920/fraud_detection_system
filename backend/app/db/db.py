@@ -3,7 +3,7 @@ import time
 import mysql.connector
 from mysql.connector import Error
 from pathlib import Path
-from utils.logger import setup_logger
+from fraud_detection.utils.logger import setup_logger
 from dotenv import load_dotenv
 load_dotenv()
 

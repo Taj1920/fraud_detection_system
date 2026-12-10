@@ -1,4 +1,4 @@
-from utils.logger import setup_logger
+from fraud_detection.utils.logger import setup_logger
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 

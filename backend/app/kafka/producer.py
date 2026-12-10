@@ -1,7 +1,7 @@
 import json
 import time
 import pandas as pd
-from utils.logger import setup_logger
+from fraud_detection.utils.logger import setup_logger
 from kafka import KafkaProducer
 from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS,TOPIC_NAME
 from pathlib import Path

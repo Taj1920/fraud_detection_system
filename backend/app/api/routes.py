@@ -9,7 +9,7 @@ from pathlib import Path
 from backend.app.db.db import get_connection
 from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS
 from kafka import KafkaProducer
-from utils.logger import setup_logger
+from fraud_detection.utils.logger import setup_logger
 from typing import List
 from datetime import datetime
 

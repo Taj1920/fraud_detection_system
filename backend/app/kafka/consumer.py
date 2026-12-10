@@ -3,7 +3,7 @@ import time
 import requests
 from kafka import KafkaConsumer,KafkaProducer
 from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS,TOPIC_NAME,OUTPUT_TOPIC,GROUP_ID
-from utils.logger import setup_logger
+from fraud_detection.utils.logger import setup_logger
 from pathlib import Path
 
 #logger
