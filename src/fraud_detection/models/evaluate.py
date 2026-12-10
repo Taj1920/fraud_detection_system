@@ -1,37 +1,62 @@
-from fraud_detection.utils.logger import setup_logger
-from sklearn.metrics import confusion_matrix,accuracy_score,precision_score,recall_score,f1_score
-from pathlib import Path
+from sklearn.metrics import (confusion_matrix,accuracy_score,
+                precision_score,recall_score,f1_score,
+                average_precision_score,roc_auc_score)
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
-log_path = ROOT_DIR / "logs" / "model.log"
-logger = setup_logger("model_pipeline", log_path)
+from fraud_detection.utils.logger import get_logger
 
-def model_evaluate(model,X_train,X_test,y_train,y_test,model_name="model"):
-    logger.info("Evaluation started...")
-    #prediction
-    y_pred = model.predict(X_test)
 
-    #evaluation metrics
-    cm = confusion_matrix(y_test,y_pred)
 
-    train_score = model.score(X_train,y_train)
-    test_score = model.score(X_test,y_test)
+logger = get_logger(__name__)
 
-    accuracy= accuracy_score(y_test,y_pred)
-    precision = precision_score(y_test,y_pred)
-    recall = recall_score(y_test,y_pred)
-    f1 = f1_score(y_test,y_pred)
-    logger.info("Evaluation finished...")
-    metrics = {"model_name":model_name,
-            "confusion_matrix":cm.tolist(),
-            "train_data_score":train_score,
-            "test_data_score":test_score,
-            "accuracy":accuracy,
-            "precision":precision,
-            "recall":recall,
-            "f1":f1}
-    logger.info(f"{metrics}")
-    return metrics
+class ModelEvaluator:
+    
+    @staticmethod
+    def model_evaluate(model, X_val,y_val, 
+                       threshold: float = 0.5,
+                       model_name:str ="model") ->dict:
+
+        try:
+                logger.info("Model Evaluation started...")
+
+                #prediction
+                y_proba = model.predict_proba(X_val)[:,1]
+
+                y_pred = (y_proba>=threshold).astype(int)
+
+
+                #evaluation metrics
+                cm = confusion_matrix(y_val,y_pred,labels=[0,1])
+
+                accuracy= accuracy_score(y_val,y_pred)
+
+                precision = precision_score(y_val,y_pred,zero_division=0)
+
+                recall = recall_score(y_val,y_pred,zero_division=0)
+
+                avg_precision = average_precision_score(y_val,y_proba)
+
+                f1 = f1_score(y_val,y_pred,zero_division=0)
+
+                score = roc_auc_score(y_val,y_proba)
+
+                logger.info("Model Evaluation completed")
+
+                metrics = {"model_name":model_name,
+                           "threshold":threshold,
+                        "confusion_matrix":cm.tolist(),
+                        "accuracy":accuracy,
+                        "precision":precision,
+                        "recall":recall,
+                        "f1":f1,
+                        "avg_precision":avg_precision,
+                        "roc_auc_score":score}
+                
+                logger.info(f"{metrics}")
+
+                return metrics
+        except Exception:
+             logger.exception("Model evaluation failed.")
+             raise
 
 
 
