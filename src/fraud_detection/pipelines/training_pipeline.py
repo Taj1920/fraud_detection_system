@@ -12,7 +12,7 @@ from fraud_detection.models.train import Trainer
 from fraud_detection.models.evaluate import ModelEvaluator
 from fraud_detection.models.artifacts import ModelArtifactManager
 from fraud_detection.utils.logger import get_logger
-
+from fraud_detection.utils.mlflow_manager import MLflowManager
 
 #logger
 logger = get_logger(__name__)
@@ -26,6 +26,7 @@ class TrainingPipeline:
         self.model_evaluator = ModelEvaluator()
         self.feature_engineering = FeatureEngineering()
         self.artifact_manager = ModelArtifactManager()
+        self.mlflow_manager = MLflowManager()
 
         self.cutoff_date = pd.Timestamp("2020-01-01")
         self.threshold = 0.76
@@ -42,103 +43,129 @@ class TrainingPipeline:
         ],remainder="drop")
 
         #XGB pipeline
+        
+        model_params = {
+            "n_estimators": 300,
+            "max_depth": 6,
+            "learning_rate": 0.1,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "scale_pos_weight": scale_pos_weight,
+            "objective": "binary:logistic",
+            "eval_metric": "aucpr",
+            "tree_method": "hist",
+            "n_jobs": 4,
+            "random_state": 42
+        }
+            
         model = XGBClassifier(
-                n_estimators=300,
-                max_depth=6,
-                learning_rate=0.1,
-                subsample=0.8,
-                colsample_bytree=0.8,
-                scale_pos_weight=scale_pos_weight,
-                objective="binary:logistic",
-                eval_metric="aucpr",
-                tree_method="hist",
-                n_jobs=4,
-                random_state=42
+               **model_params
             )
         
         pipeline = Pipeline([
             ("preprocessor", preprocessor),
             ("model", model)
         ])
-    
+
+        #log params to mlflow
+        self.mlflow_manager.log_params(model_params)
+
         return pipeline
     
     def run_pipeline(self):
 
         logger.info("Training pipeline initiated.")
 
-        #1. Data Ingestion
-        train_raw = self.ingestion.load_data()
+        try:
+            #1. Data Ingestion
+            train_raw = self.ingestion.load_data()
 
-        #2. Data validation
-        validator = DataValidator(train_raw)
-        validator.validate()
+            #2. Data validation
+            validator = DataValidator(train_raw)
+            validator.validate()
 
-        #3. Feature engineering
-        engineered_df = self.feature_engineering.engineer_features(train_raw)
+            #3. Feature engineering
+            engineered_df = self.feature_engineering.engineer_features(train_raw)
 
-        #4. Temporal train-validation split
-        transaction_dates = pd.to_datetime(engineered_df["trans_date_trans_time"])
+            #4. Temporal train-validation split
+            transaction_dates = pd.to_datetime(engineered_df["trans_date_trans_time"])
 
-        train_mask = transaction_dates<self.cutoff_date
-        val_mask = transaction_dates>=self.cutoff_date
+            train_mask = transaction_dates<self.cutoff_date
+            val_mask = transaction_dates>=self.cutoff_date
 
-        #5. separate target
-        target = "is_fraud"
-        y = engineered_df[target].copy()
+            #5. separate target
+            target = "is_fraud"
+            y = engineered_df[target].copy()
 
-        #6. extract model features
-        processed_df = self.feature_engineering.extract_features(engineered_df)
+            #6. extract model features
+            processed_df = self.feature_engineering.extract_features(engineered_df)
 
-        X = processed_df.drop(target,axis=1)
+            X = processed_df.drop(target,axis=1)
 
-        X_train = X.loc[train_mask].copy()
-        y_train = y.loc[train_mask].copy()
+            X_train = X.loc[train_mask].copy()
+            y_train = y.loc[train_mask].copy()
 
-        X_val = X.loc[val_mask].copy()
-        y_val = y.loc[val_mask].copy()
+            X_val = X.loc[val_mask].copy()
+            y_val = y.loc[val_mask].copy()
 
-        logger.info("Training shape: %s", X_train.shape)
-        logger.info("Validation shape: %s", X_val.shape)
+            logger.info("Training shape: %s", X_train.shape)
+            logger.info("Validation shape: %s", X_val.shape)
 
-        #calculate class imbalance weight
-        negative_count = (y_train==0).sum()
-        positive_count = (y_train==1).sum()
+            #calculate class imbalance weight
+            negative_count = (y_train==0).sum()
+            positive_count = (y_train==1).sum()
 
-        if positive_count==0:
-            raise ValueError("Training data contains no fraud samples.")
+            if positive_count==0:
+                raise ValueError("Training data contains no fraud samples.")
 
-        scale_pos_weight = negative_count / positive_count
+            scale_pos_weight = negative_count / positive_count
 
-        logger.info("Scale pos weight: %s", scale_pos_weight)
+            logger.info("Scale pos weight: %s", scale_pos_weight)
 
-        #feature group
-        numerical_features = X_train.select_dtypes(include="number").columns
-        categorical_features = X_train.select_dtypes(include="str").columns
+            #feature group
+            numerical_features = X_train.select_dtypes(include="number").columns
+            categorical_features = X_train.select_dtypes(include="str").columns
 
-        #build model pipeline
-        model_pipeline = self.build_xgb_pipeline(numerical_features=numerical_features,
-                                categorical_features=categorical_features,
-                                scale_pos_weight=scale_pos_weight)
+            #start mlflow
+            self.mlflow_manager.start_run()
 
-        #train model
-        trainer = Trainer(model=model_pipeline)
-        trained_model = trainer.train_model(X_train=X_train,
-                            y_train=y_train)
+            #build model pipeline
+            model_pipeline = self.build_xgb_pipeline(numerical_features=numerical_features,
+                                    categorical_features=categorical_features,
+                                    scale_pos_weight=scale_pos_weight)
 
-        #Evaluate model
-        metrics = self.model_evaluator.model_evaluate(model=trained_model,
-                                                      X_val=X_val,
-                                                      y_val=y_val,
-                                                      threshold=self.threshold,
-                                                      model_name="xgboost")
+            #train model
+            trainer = Trainer(model=model_pipeline)
+            trained_model = trainer.train_model(X_train=X_train,
+                                y_train=y_train)
 
-        #save model artifacts
-        self.artifact_manager.save_model(trained_model)
-        self.artifact_manager.save_threshold(self.threshold)
-        self.artifact_manager.save_metrics(metrics)
+            #Evaluate model
+            metrics = self.model_evaluator.model_evaluate(model=trained_model,
+                                                        X_val=X_val,
+                                                        y_val=y_val,
+                                                        threshold=self.threshold,
+                                                        model_name="xgboost")
+
+            #save model artifacts
+            self.artifact_manager.save_model(trained_model)
+            self.artifact_manager.save_threshold(self.threshold)
+            self.artifact_manager.save_metrics(metrics)
+
+            #log metrics to mlflow
+            self.mlflow_manager.log_metrics(metrics=metrics)
+
+            #log model artifact to mlflow
+            model_uri = self.mlflow_manager.log_model(model=trained_model)
+            #register model to mlflow
+            self.mlflow_manager.register_model(model_uri=model_uri)
+            logger.info("Training pipeline completed.")
+
+            return trained_model,metrics
         
-        logger.info("Training pipeline completed.")
+        except Exception:
+            logger.exception("Training Pipeline Failed.")
+            raise
 
-        return trained_model,metrics
+        finally:
+            self.mlflow_manager.end_run()
 
