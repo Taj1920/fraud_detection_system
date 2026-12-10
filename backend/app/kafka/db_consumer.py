@@ -5,7 +5,7 @@ from backend.app.db.init_db import create_table
 from backend.app.db.crud import insert_prediction
 from backend.app.kafka.config import OUTPUT_TOPIC,KAFKA_BOOTSTRAP_SERVERS,GROUP_ID
 from pathlib import Path
-from utils.logger import setup_logger
+from fraud_detection.utils.logger import setup_logger
 
 
 #logger

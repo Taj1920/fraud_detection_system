@@ -1,4 +1,4 @@
-from utils.logger import setup_logger
+from fraud_detection.utils.logger import setup_logger
 from sklearn.metrics import confusion_matrix,accuracy_score,precision_score,recall_score,f1_score
 from pathlib import Path
 

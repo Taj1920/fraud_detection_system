@@ -7,10 +7,10 @@ import mlflow.sklearn
 from mlflow.tracking import MlflowClient
 
 from pathlib import Path
-from backend.app.services.feature_engineering import engineer_features,extract_features
-from models.training.train import Trainer
-from models.training.evaluate import model_evaluate
-from utils.logger import setup_logger
+from fraud_detection.features.build_features import engineer_features,extract_features
+from src.fraud_detection.models.training.train import Trainer
+from src.fraud_detection.models.training.evaluate import model_evaluate
+from fraud_detection.utils.logger import setup_logger
 
 from imblearn.over_sampling import SMOTE
 from sklearn.ensemble import RandomForestClassifier

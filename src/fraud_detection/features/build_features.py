@@ -2,14 +2,11 @@ import numpy as np
 import pandas as pd
 
 class FeatureEngineering:
-    def __init__(self,df):
-        #copy df
-        self.df = df.copy()
 
 
-    def engineer_features(self) -> pd.DataFrame:
+    def engineer_features(self, df: pd.DataFrame) -> pd.DataFrame:
         #create a copy of dataframe
-        df = self.df.copy()
+        df = df.copy()
 
         #convert date columns
         transaction_date = pd.to_datetime(df["trans_date_trans_time"],errors="raise")
@@ -84,8 +81,8 @@ if __name__=="__main__":
 
     train_raw = pd.read_csv(train_data_path,index_col=[0])
 
-    feature_engineering = FeatureEngineering(train_raw)
-    engineered_df = feature_engineering.engineer_features()
+    feature_engineering = FeatureEngineering()
+    engineered_df = feature_engineering.engineer_features(train_raw)
     processed_df = feature_engineering.extract_features(engineered_df)
 
     print(engineered_df.shape)
