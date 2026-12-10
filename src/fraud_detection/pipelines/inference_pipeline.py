@@ -5,6 +5,8 @@ from fraud_detection.features.build_features import FeatureEngineering
 from fraud_detection.models.artifacts import ModelArtifactManager
 from fraud_detection.models.predict import Predictor
 from fraud_detection.utils.logger import get_logger
+from fraud_detection.utils.mlflow_manager import MLflowManager
+from fraud_detection.utils.settings import settings
 
 
 logger = get_logger(__name__)
@@ -16,9 +18,14 @@ class InferencePipeline:
 
         self.feature_engineering = FeatureEngineering()
         self.artifact_manager = ModelArtifactManager()
+        self.mlflow_manager = MLflowManager()
 
         # Load model and threshold once during initialization
-        self.model = self.artifact_manager.load_model()
+        # self.model = self.artifact_manager.load_model()
+
+        self.model = self.mlflow_manager.load_registered_model(model_name=settings.mlflow_model_name,
+                                                               version=settings.mlflow_model_version)
+        
         self.threshold = self.artifact_manager.load_threshold()
 
         self.predictor = Predictor(

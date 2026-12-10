@@ -23,8 +23,15 @@ class Settings(BaseSettings):
     db_name : str  = "db_name"
     db_port : int = 3306
 
+    #root path
+    ROOT : ClassVar[Path] =  Path(__file__).resolve().parents[3]
+
     #mlflow
-    mlflow_tracking_uri : str = "http://mlflow-server.."
+
+
+    mlflow_model_name: str = "fraud_detection_model"
+
+    mlflow_model_version: str = "1"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -32,7 +39,5 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
-    #root path
-    ROOT : ClassVar[Path] =  Path(__file__).resolve().parents[3]
 
 settings = Settings()
