@@ -1,10 +1,15 @@
 import numpy as np
 import pandas as pd
+from fraud_detection.utils.logger import get_logger
 
+
+#logger
+logger = get_logger(__name__)
 class FeatureEngineering:
 
 
     def engineer_features(self, df: pd.DataFrame) -> pd.DataFrame:
+        logger.info("Feature engineering initiated..")
         #create a copy of dataframe
         df = df.copy()
 
@@ -46,15 +51,18 @@ class FeatureEngineering:
             6371 * 2 * np.arcsin(np.sqrt(a))
         )
 
+        logger.info("Feature engineering completed!")
         return df
 
 
     def extract_features(self,df : pd.DataFrame) -> pd.DataFrame:
+        logger.info("Processing Feature extraction....")
         df = df.copy()
         #Remove unwanted columns
         unwanted_cols = [
             "trans_date_trans_time",
             "cc_num",
+            "merchant",
             "first",
             "last",
             "street",
@@ -70,22 +78,6 @@ class FeatureEngineering:
             "merch_long",
         ]
         df = df.drop(unwanted_cols, axis=1)
+        logger.info("Feature extraction completed!")
 
         return df
-
-
-if __name__=="__main__":
-    from pathlib import Path
-    
-    train_data_path = Path(__file__).resolve().parents[3] / "data" / "raw" / "FraudTrain.csv"
-
-    train_raw = pd.read_csv(train_data_path,index_col=[0])
-
-    feature_engineering = FeatureEngineering()
-    engineered_df = feature_engineering.engineer_features(train_raw)
-    processed_df = feature_engineering.extract_features(engineered_df)
-
-    print(engineered_df.shape)
-    print(processed_df.shape)
-    print(processed_df.columns.tolist())
-    print(processed_df.isnull().sum().sum())

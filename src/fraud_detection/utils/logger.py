@@ -9,7 +9,7 @@ def get_logger(name):
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s - %(levelname)s - %(name)s - %(message)s",
-        handlers=[logging.FileHandler(filename="logs/app.log"),
+        handlers=[logging.FileHandler(filename=f"logs/app.log"),
                   logging.StreamHandler()],
         datefmt="%d-%m-%Y %H:%M:%S",
     )
