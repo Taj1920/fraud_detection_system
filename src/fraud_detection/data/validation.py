@@ -1,5 +1,6 @@
 import pandas as pd
-
+import json
+from pathlib import Path
 class DataValidator:
 
     def __init__(self, df : pd.DataFrame):
@@ -131,4 +132,18 @@ class DataValidator:
         self.validate_duplicates()
         self.validate_target()
 
+        
+
+        report = {
+            "status": "success",
+            "rows": len(self.df),
+            "columns": len(self.df.columns)
+        }
+
+        report_path = Path("reports/data_validation.json")
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(report_path, "w") as file:
+            json.dump(report, file, indent=4)
+            
         return True

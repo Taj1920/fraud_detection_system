@@ -1,0 +1,114 @@
+schema: '2.0'
+stages:
+  validate_data:
+    cmd: uv run python scripts/validate_data.py
+    deps:
+    - path: data/raw/FraudTrain.csv
+      hash: md5
+      md5: 9723893e5492dc0551036edcf596e284
+      size: 351238196
+    - path: scripts/validate_data.py
+      hash: md5
+      md5: c498740a1acdb42de2e0a96efde65c33
+      size: 327
+    - path: src/fraud_detection/data/ingestion.py
+      hash: md5
+      md5: 24b71bf744878b6f9c817765f23db6b1
+      size: 878
+    - path: src/fraud_detection/data/validation.py
+      hash: md5
+      md5: c6c92d13015caeded5dad85cf6908d4a
+      size: 3824
+    outs:
+    - path: reports/data_validation.json
+      hash: md5
+      md5: 8adc46558774a0b3013a528336c5eb3b
+      size: 71
+  prepare_data:
+    cmd: uv run python scripts/prepare_data.py
+    deps:
+    - path: data/raw/FraudTrain.csv
+      hash: md5
+      md5: 9723893e5492dc0551036edcf596e284
+      size: 351238196
+    - path: reports/data_validation.json
+      hash: md5
+      md5: 8adc46558774a0b3013a528336c5eb3b
+      size: 71
+    - path: scripts/prepare_data.py
+      hash: md5
+      md5: 0de775508ed16975604fec1f48075477
+      size: 745
+    - path: src/fraud_detection/features/build_features.py
+      hash: md5
+      md5: c6fdf337226c38ee6d0c5279b8821f70
+      size: 2467
+    outs:
+    - path: data/processed/fraud_train.parquet
+      hash: md5
+      md5: d7c1d5ae6e5a60afee12ad9a156d19d4
+      size: 18481085
+  train_model:
+    cmd: uv run python scripts/train_model.py
+    deps:
+    - path: data/raw/FraudTrain.csv
+      hash: md5
+      md5: 9723893e5492dc0551036edcf596e284
+      size: 351238196
+    - path: scripts/train_model.py
+      hash: md5
+      md5: 9e3ebf1661279facbc8dbc1b362c8d73
+      size: 395
+    - path: src/fraud_detection/data/ingestion.py
+      hash: md5
+      md5: 82336a9f4d0b2f519162eac71e9020cf
+      size: 1108
+    - path: src/fraud_detection/data/validation.py
+      hash: md5
+      md5: c6c92d13015caeded5dad85cf6908d4a
+      size: 3824
+    - path: src/fraud_detection/features/build_features.py
+      hash: md5
+      md5: c6fdf337226c38ee6d0c5279b8821f70
+      size: 2467
+    - path: src/fraud_detection/models/artifacts.py
+      hash: md5
+      md5: 69a77e4f0a05e1b90fab714df3f92011
+      size: 2757
+    - path: src/fraud_detection/models/evaluate.py
+      hash: md5
+      md5: 4075d91e1938613c3c42096afcb4e0a5
+      size: 1907
+    - path: src/fraud_detection/models/train.py
+      hash: md5
+      md5: 81770ef2474a1aac2d43a0c0da91789f
+      size: 879
+    - path: src/fraud_detection/pipelines/training_pipeline.py
+      hash: md5
+      md5: 8a426c0c182bbff21677a28f3fbfa0ad
+      size: 6327
+    - path: src/fraud_detection/utils/logger.py
+      hash: md5
+      md5: bfc57f4d9c0b67a43b933fb3bf879603
+      size: 534
+    - path: src/fraud_detection/utils/mlflow_manager.py
+      hash: md5
+      md5: d36e900eb9fbc87f67482a16c040b1d9
+      size: 3287
+    - path: src/fraud_detection/utils/settings.py
+      hash: md5
+      md5: a74127b808b4f7d1cb5e8d6cca7ddb88
+      size: 976
+    outs:
+    - path: models/artifacts/metrics.json
+      hash: md5
+      md5: a82d0568f881a9e296f671c206009f9c
+      size: 437
+    - path: models/artifacts/threshold.json
+      hash: md5
+      md5: 23a7ab088e53f3b4e2de0c3eb3855085
+      size: 27
+    - path: models/artifacts/xgb_pipeline.pkl
+      hash: md5
+      md5: afd62a6043c7f23096cf61e3c0f663b9
+      size: 1105164
