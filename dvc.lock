@@ -1,53 +1,5 @@
 schema: '2.0'
 stages:
-  validate_data:
-    cmd: uv run python scripts/validate_data.py
-    deps:
-    - path: data/raw/FraudTrain.csv
-      hash: md5
-      md5: 9723893e5492dc0551036edcf596e284
-      size: 351238196
-    - path: scripts/validate_data.py
-      hash: md5
-      md5: c498740a1acdb42de2e0a96efde65c33
-      size: 327
-    - path: src/fraud_detection/data/ingestion.py
-      hash: md5
-      md5: 24b71bf744878b6f9c817765f23db6b1
-      size: 878
-    - path: src/fraud_detection/data/validation.py
-      hash: md5
-      md5: c6c92d13015caeded5dad85cf6908d4a
-      size: 3824
-    outs:
-    - path: reports/data_validation.json
-      hash: md5
-      md5: 8adc46558774a0b3013a528336c5eb3b
-      size: 71
-  prepare_data:
-    cmd: uv run python scripts/prepare_data.py
-    deps:
-    - path: data/raw/FraudTrain.csv
-      hash: md5
-      md5: 9723893e5492dc0551036edcf596e284
-      size: 351238196
-    - path: reports/data_validation.json
-      hash: md5
-      md5: 8adc46558774a0b3013a528336c5eb3b
-      size: 71
-    - path: scripts/prepare_data.py
-      hash: md5
-      md5: 0de775508ed16975604fec1f48075477
-      size: 745
-    - path: src/fraud_detection/features/build_features.py
-      hash: md5
-      md5: c6fdf337226c38ee6d0c5279b8821f70
-      size: 2467
-    outs:
-    - path: data/processed/fraud_train.parquet
-      hash: md5
-      md5: d7c1d5ae6e5a60afee12ad9a156d19d4
-      size: 18481085
   train_model:
     cmd: uv run python scripts/train_model.py
     deps:
