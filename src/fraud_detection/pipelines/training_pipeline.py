@@ -12,6 +12,7 @@ from fraud_detection.models.train import Trainer
 from fraud_detection.models.evaluate import ModelEvaluator
 from fraud_detection.models.artifacts import ModelArtifactManager
 from fraud_detection.utils.logger import get_logger
+from fraud_detection.utils.settings import settings
 from fraud_detection.utils.mlflow_manager import MLflowManager
 
 #logger
@@ -21,8 +22,9 @@ logger = get_logger(__name__)
 class TrainingPipeline:
 
     def __init__(self):
-
-        self.ingestion = DataIngestion()
+        logger.info("Initializing model training pipeline...")
+        self.data_path = settings.ROOT / "data" / "raw" / "FraudTrain.csv"
+        self.ingestion = DataIngestion(self.data_path)
         self.model_evaluator = ModelEvaluator()
         self.feature_engineering = FeatureEngineering()
         self.artifact_manager = ModelArtifactManager()
@@ -30,6 +32,7 @@ class TrainingPipeline:
 
         self.cutoff_date = pd.Timestamp("2020-01-01")
         self.threshold = 0.76
+        logger.info("Training pipeline initialized")
 
     def build_xgb_pipeline(self,
                            numerical_features:list[str],
@@ -73,8 +76,6 @@ class TrainingPipeline:
         return pipeline
     
     def run_pipeline(self):
-
-        logger.info("Training pipeline initiated.")
 
         try:
             #1. Data Ingestion
