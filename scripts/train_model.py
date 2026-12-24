@@ -7,8 +7,8 @@ logger = get_logger(__name__)
 #model training entry point script
 def main():
     pipeline = TrainingPipeline()
-    model, metrics = pipeline.run_pipeline()
-    logger.info(f"Evaluation metrics: {metrics}")
+    best_model = pipeline.run_pipeline()
+    print(best_model)
 
 
 if __name__ == "__main__":

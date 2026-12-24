@@ -1,24 +1,44 @@
-import pandas as pd
 import joblib
-from fastapi import APIRouter,status,HTTPException
-from backend.app.services.inference_service import model_prediction
+import pandas as pd
+from fastapi import FastAPI,APIRouter,status,HTTPException,Request,Depends
+from fastapi.concurrency import run_in_threadpool
+from contextlib import asynccontextmanager
+from fraud_detection.pipelines.inference_pipeline import InferencePipeline
 from backend.app.schemas.transaction import Transaction 
 from backend.app.schemas.response import ModelResponse,SystemHealth,TransactionResponse
 from backend.app.db import crud
 from pathlib import Path
 from backend.app.db.db import get_connection
-from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS
+from fraud_detection.utils.settings import settings
 from kafka import KafkaProducer
-from fraud_detection.utils.logger import setup_logger
+from fraud_detection.utils.logger import get_logger
 from typing import List
-from datetime import datetime
+
+
+#setup logger
+logger = get_logger("Fraud_detection_system-api")
+
+
+#---lifespan----
+@asynccontextmanager
+async def lifespan(app:FastAPI):
+    logger.info("Initializing Fraud-detection-system...")
+    try:
+        app.state.inference_pipeline = InferencePipeline()
+        logger.info("Inference pipeline initialized successfully")
+        yield
+    except Exception:
+        logger.exception("Application lifecycle failed.")
+        raise
+    finally:
+        logger.info("Shutting down Fraud-detection-system...")
+
 
 router = APIRouter()
 
-#setup logger
-ROOT_DIR = Path(__file__).resolve().parents[3]
-log_file = ROOT_DIR / "logs" / "api.log"
-logger = setup_logger("fastapi",log_file)
+#initialize inference pipeline
+def get_inference_pipeline(request: Request)->InferencePipeline:
+    return request.app.state.inference_pipeline
 
 #utility
 def conv_to_df(data):
@@ -28,12 +48,20 @@ def conv_to_df(data):
 
 #fraud prediction
 @router.post("/predict",response_model=ModelResponse,status_code=status.HTTP_200_OK)
-def predict(data: Transaction):
+async def predict(data: Transaction,
+            inference_pipeline : InferencePipeline = Depends(get_inference_pipeline)):
     try:
-        result =  model_prediction(data.model_dump())
-        return result
-    except Exception as e:
-        logger.error(f"Prediction error: {str(e)}")
+        df = conv_to_df([data.model_dump()])
+        # result = inference_pipeline.predict(df)
+        result = await run_in_threadpool(inference_pipeline.predict,df)
+        return ModelResponse(
+            fraud_probability=float(result["fraud_probability"][0]),
+            prediction=str(result["prediction"][0])
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception(f"Prediction Failed!")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occured during prediction"
@@ -275,7 +303,7 @@ def get_system_health():
 
     #kafka
     try:
-        producer = KafkaProducer(bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS)
+        producer = KafkaProducer(bootstrap_servers=settings.kafka_bootstrap_servers)
         health_status["kafka"]=True
         producer.close()
     except Exception as e:

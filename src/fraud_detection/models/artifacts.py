@@ -3,6 +3,8 @@ import json
 from fraud_detection.utils.logger import get_logger
 from fraud_detection.utils.settings import settings
 from sklearn.pipeline import Pipeline
+from xgboost import XGBClassifier
+
 #logger
 logger = get_logger(__name__)
 
@@ -15,8 +17,15 @@ class ModelArtifactManager:
     def save_model(self,model_pipeline : Pipeline):
         logger.info("saving the model...")
         try:
-            joblib.dump(model_pipeline,self.artifact_path / "xgb_pipeline.pkl")
-            logger.info("model pipeline saved in artifacts successfully!")
+            preprocessor = model_pipeline.named_steps["preprocessor"]
+            xgb_model = model_pipeline.named_steps["model"]
+
+            #save preprocessing pipeline
+            joblib.dump(preprocessor,self.artifact_path / "preprocessor.pkl")
+
+            #save xgb model
+            xgb_model.save_model(self.artifact_path / "xgboost_model.json")
+            logger.info("model artifacts saved in artifacts successfully!")
         except Exception:
             logger.exception("Model save failed.")
             raise
@@ -50,14 +59,25 @@ class ModelArtifactManager:
     def load_model(self) -> Pipeline:
         logger.info("Loading saved model...")
         try:
-            model_path = self.artifact_path / "xgb_pipeline.pkl"
-            if not model_path.exists():
-                raise FileNotFoundError(f"Model not found: {model_path}")
-            
-            model = joblib.load(model_path)
+            preprocessor_path = self.artifact_path / "preprocessor.pkl"
+            model_path = self.artifact_path / "xgboost_model.json"
+            if not preprocessor_path.exists():
+                raise FileNotFoundError(f"Preprocessor not found: {preprocessor_path}")
 
+            if not model_path.exists():
+                raise FileNotFoundError(f"XGBoost model not found: {model_path}")
+            
+            preprocessor = joblib.load(preprocessor_path)
+            xgb_model = XGBClassifier()
+            xgb_model.load_model(model_path)
+
+            #reconstruct original pipeline
+            model_pipeline = Pipeline([
+                ("preprocessor",preprocessor),
+                ("model",xgb_model)
+            ])
             logger.info("model loaded successfully!")
-            return model
+            return model_pipeline
 
         except Exception:
             logger.exception("Model loading failed.")

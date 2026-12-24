@@ -1,10 +1,23 @@
-FROM python:3.10
+
+FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY . .
+# Install uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-RUN pip install --upgrade pip
-RUN pip install --default-timeout=1000 --no-cache-dir -r requirements.txt
+# Copy dependency definitions
+COPY pyproject.toml uv.lock ./
 
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Install dependencies without installing the project yet
+RUN uv sync --frozen --no-dev --no-install-project
+
+# Copy application code
+COPY src/ ./src/
+COPY scripts/ ./scripts/
+
+# Install the project
+RUN uv sync --frozen --no-dev
+
+# Run the training pipeline
+CMD ["uv", "run", "--no-sync", "python", "scripts/train_model.py"]

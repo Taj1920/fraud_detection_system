@@ -26,7 +26,11 @@ class ModelEvaluator:
 
                 #evaluation metrics
                 cm = confusion_matrix(y_val,y_pred,labels=[0,1])
+                
+                tn, fp, fn, tp = cm.ravel()
 
+                business_cost = int((fp*500)+(fn*5000))
+                
                 accuracy= accuracy_score(y_val,y_pred)
 
                 precision = precision_score(y_val,y_pred,zero_division=0)
@@ -44,6 +48,11 @@ class ModelEvaluator:
                 metrics = {"model_name":model_name,
                            "threshold":threshold,
                         "confusion_matrix":cm.tolist(),
+                        "true_positives":int(tp),
+                        "true_negatives":int(tn),
+                        "false_positives":int(fp),
+                        "false_negatives":int(fn),
+                        "business_cost":business_cost,
                         "accuracy":accuracy,
                         "precision":precision,
                         "recall":recall,

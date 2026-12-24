@@ -10,11 +10,13 @@ from fraud_detection.data.validation import DataValidator
 from fraud_detection.features.build_features import FeatureEngineering
 from fraud_detection.models.train import Trainer
 from fraud_detection.models.evaluate import ModelEvaluator
-from fraud_detection.models.artifacts import ModelArtifactManager
 from fraud_detection.utils.logger import get_logger
 from fraud_detection.utils.settings import settings
 from fraud_detection.utils.mlflow_manager import MLflowManager
-
+from fraud_detection.configs.model_configs import XGBOOST_CONFIGS
+from fraud_detection.models.threshold_optimizer import ThresholdOptimizer
+from fraud_detection.models.model_selector import ModelSelector
+from fraud_detection.pipelines.evaluation_pipeline import EvaluationPipeline
 #logger
 logger = get_logger(__name__)
 
@@ -26,18 +28,26 @@ class TrainingPipeline:
         self.data_path = settings.ROOT / "data" / "raw" / "FraudTrain.csv"
         self.ingestion = DataIngestion(self.data_path)
         self.model_evaluator = ModelEvaluator()
+        self.threshold_optimizer = ThresholdOptimizer(
+                                            min_recall=0.90,
+                                            fp_cost=500,
+                                            fn_cost=5000
+                                        )
         self.feature_engineering = FeatureEngineering()
-        self.artifact_manager = ModelArtifactManager()
-        self.mlflow_manager = MLflowManager()
+        self.mlflow_manager = MLflowManager(experiment_name=settings.mlflow_experiment_name)
+        self.model_selector = ModelSelector()
 
         self.cutoff_date = pd.Timestamp("2020-01-01")
-        self.threshold = 0.76
+
+        self.model_configs = XGBOOST_CONFIGS
+
         logger.info("Training pipeline initialized")
 
     def build_xgb_pipeline(self,
                            numerical_features:list[str],
                            categorical_features:list[str],
-                           scale_pos_weight:float) -> Pipeline:
+                           scale_pos_weight:float,
+                           model_config:dict) -> Pipeline:
         #preprocessing pipeline
         preprocessor = ColumnTransformer([
             ("num","passthrough",numerical_features),
@@ -48,17 +58,13 @@ class TrainingPipeline:
         #XGB pipeline
         
         model_params = {
-            "n_estimators": 300,
-            "max_depth": 6,
-            "learning_rate": 0.1,
-            "subsample": 0.8,
-            "colsample_bytree": 0.8,
-            "scale_pos_weight": scale_pos_weight,
-            "objective": "binary:logistic",
-            "eval_metric": "aucpr",
-            "tree_method": "hist",
-            "n_jobs": 4,
-            "random_state": 42
+        **model_config,
+        "scale_pos_weight": scale_pos_weight,
+        "objective": "binary:logistic",
+        "eval_metric": "aucpr",
+        "tree_method": "hist",
+        "n_jobs": 4,
+        "random_state": 42
         }
             
         model = XGBClassifier(
@@ -70,8 +76,6 @@ class TrainingPipeline:
             ("model", model)
         ])
 
-        #log params to mlflow
-        self.mlflow_manager.log_params(model_params)
 
         return pipeline
     
@@ -112,7 +116,7 @@ class TrainingPipeline:
             logger.info("Training shape: %s", X_train.shape)
             logger.info("Validation shape: %s", X_val.shape)
 
-            #calculate class imbalance weight
+            #7. calculate class imbalance weight
             negative_count = (y_train==0).sum()
             positive_count = (y_train==1).sum()
 
@@ -123,50 +127,115 @@ class TrainingPipeline:
 
             logger.info("Scale pos weight: %s", scale_pos_weight)
 
-            #feature group
+            #8. feature group
             numerical_features = X_train.select_dtypes(include="number").columns
             categorical_features = X_train.select_dtypes(include="str").columns
 
-            #start mlflow
-            self.mlflow_manager.start_run()
+            #9. Execute experiments
+            experiment_results = []
+            
+            for experiment_name,model_config in self.model_configs.items():
 
-            #build model pipeline
-            model_pipeline = self.build_xgb_pipeline(numerical_features=numerical_features,
-                                    categorical_features=categorical_features,
-                                    scale_pos_weight=scale_pos_weight)
+                logger.info(f"Starting experiment: {experiment_name}")
 
-            #train model
-            trainer = Trainer(model=model_pipeline)
-            trained_model = trainer.train_model(X_train=X_train,
-                                y_train=y_train)
+                try:
+                    #start independent model flow run
+                    run  = self.mlflow_manager.start_run(run_name=experiment_name)
 
-            #Evaluate model
-            metrics = self.model_evaluator.model_evaluate(model=trained_model,
-                                                        X_val=X_val,
-                                                        y_val=y_val,
-                                                        threshold=self.threshold,
-                                                        model_name="xgboost")
+                    #build model pipeline
+                    model_pipeline = self.build_xgb_pipeline(numerical_features=numerical_features,
+                                            categorical_features=categorical_features,
+                                            scale_pos_weight=scale_pos_weight,
+                                            model_config=model_config)
 
-            #save model artifacts
-            self.artifact_manager.save_model(trained_model)
-            self.artifact_manager.save_threshold(self.threshold)
-            self.artifact_manager.save_metrics(metrics)
+                    # Log parameters
+                    self.mlflow_manager.log_params({
+                        **model_config,
+                        "scale_pos_weight": scale_pos_weight,
+                        "objective": "binary:logistic",
+                        "eval_metric": "aucpr",
+                        "tree_method": "hist",
+                        "n_jobs": 4,
+                        "random_state": 42
+                    })
 
-            #log metrics to mlflow
-            self.mlflow_manager.log_metrics(metrics=metrics)
+                    #train model
+                    trainer = Trainer(model=model_pipeline)
+                    trained_model = trainer.train_model(X_train=X_train,
+                                        y_train=y_train)
 
-            #log model artifact to mlflow
-            model_uri = self.mlflow_manager.log_model(model=trained_model)
-            #register model to mlflow
-            self.mlflow_manager.register_model(model_uri=model_uri)
+                    #Evaluate model
+
+                    # Generate validation probabilities
+                    y_val_proba = trained_model.predict_proba(X_val)[:, 1]
+
+                    # Optimize threshold
+                    best_threshold_result = self.threshold_optimizer.optimize(
+                        y_true=y_val,
+                        y_proba=y_val_proba
+                    )
+
+                    best_threshold = best_threshold_result["threshold"]
+
+                    # Evaluate model using optimized threshold
+                    metrics = self.model_evaluator.model_evaluate(
+                        model=trained_model,
+                        X_val=X_val,
+                        y_val=y_val,
+                        threshold=best_threshold,
+                        model_name=experiment_name
+                    )
+
+                    #log optimized threshold
+                    self.mlflow_manager.log_params({
+                        "optimized_threshold": best_threshold,
+                        "minimum_recall_constraint": 0.90
+                    })
+
+                    #log metrics to mlflow
+                    self.mlflow_manager.log_metrics(metrics=metrics)
+                    
+                    #log model artifact to mlflow
+                    model_uri = self.mlflow_manager.log_model(model=trained_model)
+
+                    experiment_results.append({
+                        "experiment_name":experiment_name,
+                        "run_id":run.info.run_id,
+                        "model_uri":model_uri,
+                        "threshold":best_threshold,
+                        "metrics":metrics
+                    })
+
+                    logger.info(f"Experiment completed: {experiment_name}")
+
+                finally:
+                    self.mlflow_manager.end_run()
+
+            logger.info("All experiments completed successfully.")
+
+
+            #select best model
+            best_model = self.model_selector.select_best_model(experiment_results=experiment_results)
+
+            #register the best model
+            model_version = self.mlflow_manager.register_model(model_uri=best_model["model_uri"])
+           
+
+            logger.info(f"Registred best model: {best_model["experiment_name"]}")
+            logger.info(f"Registred best model version: {model_version.version}")
             logger.info("Training pipeline completed.")
 
-            return trained_model,metrics
-        
+            #Evaluate best model on final test dataset
+            evaluation_pipeline = EvaluationPipeline(best_model=best_model,
+                                                     model_version= str(model_version.version))
+
+            final_metrics = evaluation_pipeline.run_pipeline()
+
+            logger.info(f"Best model promoted as champion...")
+            logger.info(f"Final metrics: {final_metrics}")
+            
+            return best_model
+
         except Exception:
             logger.exception("Training Pipeline Failed.")
             raise
-
-        finally:
-            self.mlflow_manager.end_run()
-

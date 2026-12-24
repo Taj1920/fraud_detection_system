@@ -1,5 +1,6 @@
 import mlflow
 import mlflow.sklearn
+from mlflow import MlflowClient
 from fraud_detection.utils.logger import get_logger
 from fraud_detection.utils.settings import settings
 
@@ -16,7 +17,17 @@ class MLflowManager:
 
         self.experiment_name = experiment_name
 
-        mlflow.set_experiment(self.experiment_name)
+        experiment = mlflow.get_experiment_by_name(self.experiment_name)
+
+        if experiment is None:
+            experiment_id = mlflow.create_experiment(
+                name=self.experiment_name,
+                artifact_location=(settings.ROOT / "mlruns").as_uri()
+            )
+        else:
+            experiment_id = experiment.experiment_id
+
+        mlflow.set_experiment(experiment_id=experiment_id)
 
         logger.info(f"Mlflow experiment configures: {self.experiment_name}")
 
@@ -77,12 +88,13 @@ class MLflowManager:
                 name = "fraud_detection_model"
             )
 
-            logger.info(f"model registered successfully. version: {model_version}")
+            logger.info(f"model registered successfully. version: {model_version.version}")
 
             return model_version
         except Exception:
             logger.exception("failed to register model.")
             raise
+
     def load_registered_model(self, model_name:str, version: str):
         model_uri = f"models:/{model_name}/{version}"
 
@@ -95,4 +107,39 @@ class MLflowManager:
 
         except Exception:
             logger.exception("Failed to load registered model.")
+            raise
+
+
+    def set_champion_alias(self,model_version:str):
+        logger.info(f"Assigning champion alias...")
+        try:
+            client = MlflowClient()
+
+            client.set_registered_model_alias(
+                name="fraud_detection_model",
+                version=model_version,
+                alias="champion"
+            )
+
+            logger.info(
+            "Champion alias assigned to version %s",
+            model_version
+            )
+        except Exception:
+            logger.exception("Failed to assign champion alias.")
+            raise
+
+
+    def load_champion_model(self):
+        model_uri = "models:/fraud_detection_model@champion"
+        
+        logger.info("Loading champion model..")
+        try:
+
+            model = mlflow.sklearn.load_model(model_uri)
+            logger.info("Champion model loded successfully!")
+            return model
+        
+        except Exception:
+            logger.exception("Failed to load champion model")
             raise

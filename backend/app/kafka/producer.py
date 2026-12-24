@@ -1,21 +1,20 @@
 import json
 import time
 import pandas as pd
-from fraud_detection.utils.logger import setup_logger
+from fraud_detection.utils.logger import get_logger
 from kafka import KafkaProducer
-from backend.app.kafka.config import KAFKA_BOOTSTRAP_SERVERS,TOPIC_NAME
+from fraud_detection.utils.settings import settings
 from pathlib import Path
 
 #logger
-ROOT_DIR = Path(__file__).resolve().parents[3]
-logger = setup_logger("kafka",ROOT_DIR / "logs" / "kafka.log")
+logger = get_logger(__name__)
 
 
 #kafka producer
 while True:
     try:
         producer = KafkaProducer(
-            bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS,
+            bootstrap_servers=settings.kafka_bootstrap_servers,
             value_serializer = lambda v: json.dumps(v).encode("utf-8")
         )
         logger.info("connected to kafka")
@@ -25,7 +24,7 @@ while True:
         time.sleep(5)
 
 
-TOPIC = TOPIC_NAME
+TOPIC = settings.topic_name
 
 #stream data logic
 

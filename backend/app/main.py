@@ -1,8 +1,14 @@
 from fastapi import FastAPI
-from backend.app.api.routes import router
+from backend.app.api.routes import router,lifespan
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
+app = FastAPI(
+              title="fraud_detection_system",
+              version="0.0.1",
+              description="Real time Fraud detection pipeline",
+              debug=True,
+              lifespan=lifespan
+              )
 
 app.add_middleware(
     CORSMiddleware,
