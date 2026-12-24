@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "dvc[gdrive]>=3.67.1",
     "fastapi>=0.165.1",
+    "httpx2>=2.18.1",
     "imbalanced-learn>=0.14.2",
     "joblib>=1.6.0",
     "kafka-python>=3.0.13",
@@ -35,4 +36,5 @@ packages = ["src/fraud_detection"]
 [dependency-groups]
 dev = [
     "hatchling>=1.33.0",
+    "locust>=2.48.0",
 ]

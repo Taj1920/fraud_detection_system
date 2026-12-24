@@ -3,7 +3,7 @@ import time
 import mysql.connector
 from mysql.connector import Error
 from pathlib import Path
-from fraud_detection.utils.logger import setup_logger
+from fraud_detection.utils.logger import get_logger
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -18,7 +18,7 @@ DB_PORT=os.getenv("DB_PORT")
 #logger
 ROOT_DIR = Path(__file__).resolve().parents[3]
 log_file = ROOT_DIR / "logs" / "app.log"
-logger = setup_logger("database",log_file)
+logger = get_logger(__name__)
 
 
 

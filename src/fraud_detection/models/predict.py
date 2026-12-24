@@ -22,11 +22,13 @@ class Predictor:
             fraud_probability = self.model.predict_proba(data)[:,1]
 
             #prediction based on applied threshold
-            predictions = (fraud_probability>=self.threshold).astype(int)
+            prediction = (fraud_probability>=self.threshold).astype(int)
+
+            #fraud class 
+            prediction = "Fraud" if prediction==1 else "Not Fraud"
 
             results = pd.DataFrame({"fraud_probability":fraud_probability,
-                    "prediction":predictions},
-                    index = data.index)
+                    "prediction":prediction})
             logger.info(f"Prediction completed. Total transaction: {len(results)}")
             return results
         

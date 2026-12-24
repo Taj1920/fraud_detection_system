@@ -28,7 +28,8 @@ class Settings(BaseSettings):
 
     #mlflow
 
-
+    mlflow_experiment_name:str = "fraud_detection_system_docker"
+    
     mlflow_model_name: str = "fraud_detection_model"
 
     mlflow_model_version: str = "1"

@@ -1,4 +1,3 @@
-
 import pandas as pd
 
 from fraud_detection.features.build_features import FeatureEngineering
@@ -15,7 +14,7 @@ logger = get_logger(__name__)
 class InferencePipeline:
 
     def __init__(self):
-
+        logger.info("Initializing inference service...")
         self.feature_engineering = FeatureEngineering()
         self.artifact_manager = ModelArtifactManager()
         self.mlflow_manager = MLflowManager()
@@ -83,6 +82,8 @@ class InferencePipeline:
 
             logger.info("Inference completed successfully.")
 
+            logger.info(f"predictions: {predictions["fraud_probability"][0]}")
+            logger.info(f"predictions: {str(predictions["prediction"][0])}")
             return predictions
 
         except Exception:
