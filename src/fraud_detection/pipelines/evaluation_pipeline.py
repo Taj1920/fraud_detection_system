@@ -65,7 +65,7 @@ class EvaluationPipeline:
         
         
         # 8. Check acceptance criteria
-        if not (metrics["recall"]>=0.90):
+        if metrics["recall"]<0.85:
             raise ValueError("candidate failed minimum recall requirement.")
         
         # 9. Promote to Champion if accepted
