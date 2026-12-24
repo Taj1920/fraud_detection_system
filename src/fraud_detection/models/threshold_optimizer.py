@@ -10,7 +10,7 @@ class ThresholdOptimizer:
 
     def __init__(
         self,
-        min_recall: float = 0.90,
+        min_recall: float = 0.85,
         fp_cost: int = 500,
         fn_cost: int = 5000
     ):

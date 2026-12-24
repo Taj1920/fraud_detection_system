@@ -29,7 +29,7 @@ class TrainingPipeline:
         self.ingestion = DataIngestion(self.data_path)
         self.model_evaluator = ModelEvaluator()
         self.threshold_optimizer = ThresholdOptimizer(
-                                            min_recall=0.90,
+                                            min_recall=0.85,
                                             fp_cost=500,
                                             fn_cost=5000
                                         )

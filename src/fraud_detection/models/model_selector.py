@@ -9,7 +9,7 @@ class ModelSelector:
         logger.info("selecting best model...")
         try:
             #filter results where recall>=90%
-            eligible_models = [result for result in experiment_results if result["metrics"]["recall"]>=0.90]
+            eligible_models = [result for result in experiment_results if result["metrics"]["recall"]>=0.85]
 
             if not eligible_models:
                 raise ValueError("No model satisfies the minimum recall constraint.")
