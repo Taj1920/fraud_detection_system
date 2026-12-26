@@ -8,7 +8,7 @@ from fraud_detection.utils.settings import settings
 logger = get_logger(__name__)
 
 class MLflowManager:
-    def __init__(self, experiment_name : str = "Fraud-Detection-System"):
+    def __init__(self, experiment_name : str = "fraud-detection-system-docker-recall_85"):
         db_path = settings.ROOT / "mlflow.db"
     
         mlflow_tracking_uri = f"sqlite:///{db_path.as_posix()}"
@@ -143,3 +143,25 @@ class MLflowManager:
         except Exception:
             logger.exception("Failed to load champion model")
             raise
+
+    def load_champion_threshold(self):
+        try:
+            logger.info("loading champions threshold...")
+            client = MlflowClient()
+            champion = client.get_model_version_by_alias(
+                name=settings.mlflow_model_name,
+                alias="champion"
+            )
+            run = client.get_run(run_id=champion.run_id)
+            threshold = run.data.metrics["threshold"]
+            logger.info(f"Champion models threshold: {threshold}")
+            return threshold
+        except Exception:
+            logger.exception("Unable to find champion threshold")
+            raise    
+
+if __name__=="__main__":
+    manager = MLflowManager()
+    threshold = manager.load_champion_threshold()
+    print(threshold)
+

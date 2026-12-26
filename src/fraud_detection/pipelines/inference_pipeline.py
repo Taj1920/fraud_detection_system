@@ -19,14 +19,15 @@ class InferencePipeline:
         self.artifact_manager = ModelArtifactManager()
         self.mlflow_manager = MLflowManager()
 
-        # Load model and threshold once during initialization
-        # self.model = self.artifact_manager.load_model()
-
-        self.model = self.mlflow_manager.load_registered_model(model_name=settings.mlflow_model_name,
-                                                               version=settings.mlflow_model_version)
+        self.model = self.mlflow_manager.load_champion_model()
         
-        self.threshold = self.artifact_manager.load_threshold()
+        self.threshold = self.mlflow_manager.load_champion_threshold()
 
+        if not 0 <= self.threshold <= 1:
+            raise ValueError(
+                f"Invalid champion threshold: {self.threshold}"
+            )
+        
         self.predictor = Predictor(
             model=self.model,
             threshold=self.threshold
