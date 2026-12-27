@@ -30,7 +30,7 @@ TOPIC = settings.topic_name
 def stream_data():
     logger.info("producer started...")
     try:
-        test_data_path = settings.ROOT / "data" / "fraudTest.csv"
+        test_data_path = settings.ROOT / "data" / "raw" / "FraudTest.csv"
         df = pd.read_csv(test_data_path,index_col=0)
         df = df.drop("is_fraud",axis=1)
         df = df.sample(frac=1,random_state=42)
