@@ -9,11 +9,8 @@ logger = get_logger(__name__)
 
 class MLflowManager:
     def __init__(self, experiment_name : str = "fraud-detection-system-docker-recall_85"):
-        db_path = settings.ROOT / "mlflow.db"
-    
-        mlflow_tracking_uri = f"sqlite:///{db_path.as_posix()}"
 
-        mlflow.set_tracking_uri(mlflow_tracking_uri)
+        mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
 
         self.experiment_name = experiment_name
 
@@ -21,8 +18,7 @@ class MLflowManager:
 
         if experiment is None:
             experiment_id = mlflow.create_experiment(
-                name=self.experiment_name,
-                artifact_location=(settings.ROOT / "mlruns").as_uri()
+                name=self.experiment_name
             )
         else:
             experiment_id = experiment.experiment_id

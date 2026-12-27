@@ -1,4 +1,3 @@
-
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -13,7 +12,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 # Copy application code
-COPY src/ ./src/
+COPY src/ ./src/ 
+COPY backend/ ./backend/
 COPY scripts/ ./scripts/
 
 # Install the project

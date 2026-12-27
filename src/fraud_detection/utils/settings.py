@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     db_host : str = "db-host-name"
     db_user : str = "user_name"
-    db_password : SecretStr | None = None
+    db_password : str = SecretStr.get_secret_value
     db_name : str  = "db_name"
     db_port : int = 3306
 
@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     
     mlflow_model_name: str = "fraud_detection_model"
 
-    mlflow_model_version: str = "1"
+    mlflow_tracking_uri: str = "sqlite:///mlflow.db"
 
     model_config = SettingsConfigDict(
         env_file=".env",
