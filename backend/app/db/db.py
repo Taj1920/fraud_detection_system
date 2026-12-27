@@ -1,27 +1,11 @@
-import os
 import time
 import mysql.connector
 from mysql.connector import Error
-from pathlib import Path
 from fraud_detection.utils.logger import get_logger
-from dotenv import load_dotenv
-load_dotenv()
-
-#config
-DB_HOST=os.getenv("DB_HOST")
-DB_USER=os.getenv("DB_USER")
-DB_PASSWORD=os.getenv("DB_PASSWORD")
-DB_NAME=os.getenv("DB_NAME")
-DB_PORT=os.getenv("DB_PORT")
-
+from fraud_detection.utils.settings import settings
 
 #logger
-ROOT_DIR = Path(__file__).resolve().parents[3]
-log_file = ROOT_DIR / "logs" / "app.log"
 logger = get_logger(__name__)
-
-
-
 
 
 def get_connection(retries=5, delay=3):
@@ -29,10 +13,10 @@ def get_connection(retries=5, delay=3):
     for attempt in range(retries):
         try:
             conn = mysql.connector.connect(
-                host='mysql-db',        # Docker service name (NOT localhost)
-                user='root',
-                password='root',        # Change if different
-                database='fraud_db',
+                host=settings.db_host,
+                user=settings.db_user,
+                password=settings.db_password,
+                database=settings.db_name,
             )
             logger.info("Database connected successfully!")
             return conn

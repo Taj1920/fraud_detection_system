@@ -15,6 +15,8 @@ class Settings(BaseSettings):
 
     cluster_id:str = "your_cluster_id"
 
+    stream_delay:float = 0.5
+    
     #mysql- database
 
     db_host : str = "db-host-name"
