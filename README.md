@@ -99,6 +99,22 @@ Fraud_detection_system/
 │   └── processed/
 ├── models/
 │   └── artifacts/                 # DVC pipeline outputs, where generated
+├── backend/
+│   └── app/
+│       ├── api/
+│       │   └── routes.py          # FastAPI routes
+│       ├── db/
+│       │   ├── db.py              # MySQL connection
+│       │   ├── crud.py            # Database operations
+│       │   └── init_db.py         # Database initialization
+│       ├── kafka/
+│       │   ├── producer.py        # Publishes transaction events
+│       │   ├── consumer.py        # Consumes transactions / calls inference
+│       │   └── db_consumer.py     # Persists prediction events
+│       ├── schemas/
+│       │   ├── transaction.py     # Transaction request schema
+│       │   └── response.py        # API response schema
+│       └── main.py                # FastAPI application entry point
 ├── scripts/
 │   └── train_model.py             # Training entry point
 ├── src/
