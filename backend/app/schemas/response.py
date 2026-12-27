@@ -1,9 +1,19 @@
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
 from datetime import datetime
 
 class ModelResponse(BaseModel):
-    fraud_probability: float
-    prediction: str
+    category: str
+    amt: float
+    gender: str
+    state: str
+    city_pop: int
+    age: int
+    hour: int
+    day: int
+    distance: float
+    trans_num: str
+    prediction: int = Field(ge=0, le=1)
+    fraud_probability: float = Field(ge=0.0, le=1.0)
 
 
 class SystemHealth(BaseModel):

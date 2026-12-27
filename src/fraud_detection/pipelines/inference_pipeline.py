@@ -81,11 +81,28 @@ class InferencePipeline:
             # 5. Predict
             predictions = self.predictor.predict(processed_df)
 
-            logger.info("Inference completed successfully.")
-
             logger.info(f"predictions: {predictions["fraud_probability"][0]}")
             logger.info(f"predictions: {str(predictions["prediction"][0])}")
-            return predictions
+            
+            # Combine transaction data and predictions
+            response = pd.DataFrame({
+            "category": transactions["category"],
+            "amt": transactions["amt"],
+            "gender": transactions["gender"],
+            "state": transactions["state"],
+            "city_pop": transactions["city_pop"],
+            "age": engineered_df["age"],
+            "hour": engineered_df["transaction_hour"],
+            "day": engineered_df["transaction_day_of_week"],
+            "distance": engineered_df["distance_km"],
+            "trans_num": transactions["trans_num"],
+            "prediction": predictions["prediction"],
+            "fraud_probability": predictions["fraud_probability"]
+            })
+            
+            logger.info("Inference completed successfully.")
+
+            return response
 
         except Exception:
             logger.exception("Inference pipeline failed.")

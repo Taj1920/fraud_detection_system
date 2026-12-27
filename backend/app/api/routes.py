@@ -52,14 +52,12 @@ async def predict(data: Transaction,
             inference_pipeline : InferencePipeline = Depends(get_inference_pipeline)):
     try:
         df = conv_to_df([data.model_dump()])
-        # result = inference_pipeline.predict(df)
         result = await run_in_threadpool(inference_pipeline.predict,df)
-        return ModelResponse(
-            fraud_probability=float(result["fraud_probability"][0]),
-            prediction=str(result["prediction"][0])
-            )
+        return  result.to_dict(orient="records")[0]
+    
     except HTTPException:
         raise
+    
     except Exception:
         logger.exception(f"Prediction Failed!")
         raise HTTPException(

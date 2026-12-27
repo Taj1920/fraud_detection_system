@@ -1,6 +1,5 @@
 from backend.app.db.db import get_connection
 
-
 def create_table():
     conn = get_connection()
     cursor = conn.cursor()

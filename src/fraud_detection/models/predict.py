@@ -25,8 +25,8 @@ class Predictor:
             prediction = (fraud_probability>=self.threshold).astype(int)
 
 
-            results = pd.DataFrame({"fraud_probability":fraud_probability,
-                    "prediction":prediction})
+            results = pd.DataFrame({"prediction":prediction,
+                                    "fraud_probability":fraud_probability})
             
             logger.info(f"Prediction completed. Total transaction: {len(results)}")
             
