@@ -1,11 +1,11 @@
 import pandas as pd
 import pytest
+from pathlib import Path
 
 from fraud_detection.data.ingestion import DataIngestion
-from fraud_detection.utils.settings import settings
 
 
-DATA_PATH = settings.ROOT / "data" / "raw" / "FraudTrain.csv"
+DATA_PATH = Path(__file__).parents[1] / "fixtures" / "synthetic_fraud.csv"
 
 
 def test_load_data_success():
