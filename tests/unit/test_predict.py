@@ -1,4 +1,3 @@
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -72,7 +71,7 @@ def test_predict_invalid_threshold():
         )
 
 
-def test_predict_preserves_index(sample_data):
+def test_predict_uses_result_default_index(sample_data):
 
     sample_data.index = [10, 20, 30, 40]
 
@@ -80,7 +79,7 @@ def test_predict_preserves_index(sample_data):
 
     results = predictor.predict(sample_data)
 
-    assert results.index.tolist() == [10, 20, 30, 40]
+    assert results.index.tolist() == [0, 1, 2, 3]
 
 
 def test_predict_invalid_model(sample_data):

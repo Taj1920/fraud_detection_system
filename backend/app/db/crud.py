@@ -1,6 +1,9 @@
-import sqlite3
 from backend.app.db.db import get_connection
+from fraud_detection.utils.logger import get_logger
 
+
+#logger
+logger = get_logger(__name__)
 
 def insert_prediction(data: dict):
     conn = get_connection()
@@ -305,3 +308,25 @@ def yesterdays_high_risk():
     finally:
         cursor.close()
         conn.close()
+
+def get_transactions_for_drift(n_samples:int):
+    conn = None
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+        query = """
+            SELECT
+                category, amt, gender, state, city_pop,
+                age, hour, day, distance
+            FROM predictions
+            ORDER BY id DESC
+            LIMIT %s
+        """
+        cursor.execute(query,(n_samples,))
+        return cursor.fetchall()
+    except Exception as e:
+        logger.exception("Failed to fetch transactions for drift detection: %s", e)
+        return None
+    finally:
+        if conn is not None:
+            conn.close()

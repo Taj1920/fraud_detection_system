@@ -1,6 +1,7 @@
 import mlflow
 import mlflow.sklearn
 from mlflow import MlflowClient
+from pathlib import Path
 from fraud_detection.utils.logger import get_logger
 from fraud_detection.utils.settings import settings
 
@@ -40,9 +41,10 @@ class MLflowManager:
         logger.info("logging metrics in mlflow...")
         try:
             numeric_metrics = {
-                key:value
-                for key,value in metrics.items()
-                if isinstance(value,(int,float))
+                key: value
+                for key, value in metrics.items()
+                if isinstance(value, (int, float))
+                and not isinstance(value, bool)
             }
             mlflow.log_metrics(metrics=numeric_metrics)
             logger.info("metrics logged successfully.")
@@ -154,7 +156,30 @@ class MLflowManager:
             return threshold
         except Exception:
             logger.exception("Unable to find champion threshold")
-            raise    
+            raise  
+
+    def log_artifacts(self, artifact_paths: list[str], artifact_path: str = "data_drift"):
+        logger.info("Logging drift artifacts into MLflow...")
+
+        try:
+            for path in artifact_paths:
+                file_path = Path(path)
+
+                if not file_path.exists():
+                    raise FileNotFoundError(
+                        f"Artifact not found: {file_path}"
+                    )
+
+                mlflow.log_artifact(
+                    local_path=str(file_path),
+                    artifact_path=artifact_path
+                )
+
+            logger.info("Drift artifacts logged successfully.")
+
+        except Exception:
+            logger.exception("Failed to log artifacts into MLflow.")
+            raise  
 
 if __name__=="__main__":
     manager = MLflowManager()
