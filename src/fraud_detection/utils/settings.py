@@ -1,5 +1,4 @@
 from pydantic_settings import BaseSettings,SettingsConfigDict
-from pydantic import SecretStr
 from pathlib import Path
 from typing import ClassVar
 
@@ -21,7 +20,7 @@ class Settings(BaseSettings):
 
     db_host : str = "db-host-name"
     db_user : str = "user_name"
-    db_password : str = SecretStr.get_secret_value
+    db_password : str = ""
     db_name : str  = "db_name"
     db_port : int = 3306
 
