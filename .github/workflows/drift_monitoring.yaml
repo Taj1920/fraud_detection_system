@@ -3,7 +3,7 @@ name: Automated Data Drift Monitoring
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "30 7 * * *"
 
 permissions:
   contents: read
@@ -28,8 +28,8 @@ jobs:
 
       - name: Configure DVC Google Drive remote
         env:
-          DVC_GDRIVE_CLIENT_ID: ${{ secrets.DVC_GDRIVE_CLIENT_ID }}
-          DVC_GDRIVE_CLIENT_SECRET: ${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
+          DVC_GDRIVE_CLIENT_ID: \${{ secrets.DVC_GDRIVE_CLIENT_ID }}
+          DVC_GDRIVE_CLIENT_SECRET: \${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
         run: |
           uv run dvc remote modify --local gdrive_remote gdrive_client_id "$env:DVC_GDRIVE_CLIENT_ID"
           uv run dvc remote modify --local gdrive_remote gdrive_client_secret "$env:DVC_GDRIVE_CLIENT_SECRET"
@@ -42,9 +42,9 @@ jobs:
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
-          DB_USER: ${{ secrets.DB_USER }}
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: \${{ secrets.DB_USER }}
+          DB_PASSWORD: \${{ secrets.DB_PASSWORD }}
+          DB_NAME: \${{ secrets.DB_NAME }}
           MLFLOW_TRACKING_URI: http://localhost:5000
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
