@@ -10,6 +10,9 @@ jobs:
   runner-check:
     name: Verify DVC, MySQL and MLflow access
     runs-on: [self-hosted, Windows, X64]
+    defaults:
+      run:
+        shell: pwsh -ExecutionPolicy Bypass -Command ". '{0}'"
 
     steps:
       - name: Checkout repository
@@ -22,7 +25,6 @@ jobs:
         run: uv sync --locked --all-groups
 
       - name: Configure DVC Google Drive remote
-        shell: pwsh
         env:
           DVC_GDRIVE_CLIENT_ID: ${{ secrets.DVC_GDRIVE_CLIENT_ID }}
           DVC_GDRIVE_CLIENT_SECRET: ${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
@@ -35,7 +37,6 @@ jobs:
         run: uv run dvc pull
 
       - name: Verify reference dataset
-        shell: pwsh
         run: |
           if (-not (Test-Path "data/raw/FraudTrain.csv")) {
             throw "FraudTrain.csv is missing after dvc pull."
@@ -43,7 +44,6 @@ jobs:
           Write-Output "Reference dataset is available."
 
       - name: Verify MySQL and MLflow connectivity
-        shell: pwsh
         env:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
