@@ -1,0 +1,60 @@
+name: Test Self-Hosted Runner
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-check:
+    name: Verify DVC, MySQL and MLflow access
+    runs-on: [self-hosted, Windows, X64]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Configure DVC Google Drive remote
+        shell: pwsh
+        env:
+          DVC_GDRIVE_CLIENT_ID: ${{ secrets.DVC_GDRIVE_CLIENT_ID }}
+          DVC_GDRIVE_CLIENT_SECRET: ${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
+        run: |
+          uv run dvc remote modify --local gdrive_remote gdrive_client_id "$env:DVC_GDRIVE_CLIENT_ID"
+          uv run dvc remote modify --local gdrive_remote gdrive_client_secret "$env:DVC_GDRIVE_CLIENT_SECRET"
+          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account false
+
+      - name: Pull DVC data
+        run: uv run dvc pull
+
+      - name: Verify reference dataset
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "data/raw/FraudTrain.csv")) {
+            throw "FraudTrain.csv is missing after dvc pull."
+          }
+          Write-Output "Reference dataset is available."
+
+      - name: Verify MySQL and MLflow connectivity
+        shell: pwsh
+        env:
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_HOST: 127.0.0.1
+          MLFLOW_TRACKING_URI: http://localhost:5000
+        run: |
+          $mysql = Test-NetConnection 127.0.0.1 -Port 3306 -InformationLevel Quiet
+          if (-not $mysql) { throw "MySQL is not reachable on localhost:3306." }
+
+          $mlflow = Invoke-RestMethod http://localhost:5000/health
+          if ($mlflow -ne "OK") { throw "MLflow health check failed." }
+
+          Write-Output "MySQL TCP connection and MLflow health check passed."
