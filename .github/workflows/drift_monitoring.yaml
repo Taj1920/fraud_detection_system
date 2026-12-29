@@ -44,4 +44,6 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_NAME: ${{ secrets.DB_NAME }}
           MLFLOW_TRACKING_URI: http://localhost:5000
+          PYTHONIOENCODING: utf-8
+          PYTHONUTF8: "1"
         run: uv run python scripts/monitor_data_drift.py
