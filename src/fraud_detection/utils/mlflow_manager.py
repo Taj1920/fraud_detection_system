@@ -1,6 +1,7 @@
 import mlflow
 import mlflow.sklearn
 from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 from pathlib import Path
 from fraud_detection.utils.logger import get_logger
 from fraud_detection.utils.settings import settings
@@ -9,7 +10,7 @@ from fraud_detection.utils.settings import settings
 logger = get_logger(__name__)
 
 class MLflowManager:
-    def __init__(self, experiment_name : str = "fraud-detection-system-docker-recall_85"):
+    def __init__(self, experiment_name : str = "fraud-detection-system-proxy-test"):
 
         mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
 
@@ -181,8 +182,31 @@ class MLflowManager:
             logger.exception("Failed to log artifacts into MLflow.")
             raise  
 
+    def get_champion_version(self):
+
+        client = MlflowClient()
+
+        try:
+            champion = client.get_model_version_by_alias(
+                name=settings.mlflow_model_name,
+                alias="champion"
+            )
+            return str(champion.version)
+        
+        except MlflowException as exc:
+            if exc.error_code == "RESOURCE_DOES_NOT_EXIST":
+                logger.info(
+                    "No champion alias exists. Treating this as initial promotion."
+                )
+                return None
+
+            logger.exception("Failed to retrieve current champion version.")
+            raise
+
 if __name__=="__main__":
     manager = MLflowManager()
-    threshold = manager.load_champion_threshold()
-    print(threshold)
+    # threshold = manager.load_champion_threshold()
+    # print(threshold)
+    version = manager.get_champion_version()
+    print(version)
 

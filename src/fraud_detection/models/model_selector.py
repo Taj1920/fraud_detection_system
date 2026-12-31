@@ -8,7 +8,7 @@ class ModelSelector:
     def select_best_model(self,experiment_results:list[dict]):
         logger.info("selecting best model...")
         try:
-            #filter results where recall>=90%
+            #filter results where recall>=85%
             eligible_models = [result for result in experiment_results if result["metrics"]["recall"]>=0.85]
 
             if not eligible_models:

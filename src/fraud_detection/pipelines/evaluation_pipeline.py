@@ -56,22 +56,13 @@ class EvaluationPipeline:
         threshold = self.best_model["threshold"]
         
         logger.info(f"loaded best model: {model}")
+        
         # 7. Evaluate model
         metrics = self.model_evaluator.model_evaluate(model,
                                             X_test,
                                             y_test,
                                             threshold=threshold)
 
-        
-        
-        # 8. Check acceptance criteria
-        if metrics["recall"]<0.85:
-            raise ValueError("candidate failed minimum recall requirement.")
-        
-        # 9. Promote to Champion if accepted
-        self.mlflow_manager.set_champion_alias(
-            model_version=self.model_version
-        )
 
         return metrics
 

@@ -37,4 +37,5 @@ packages = ["src/fraud_detection", "backend"]
 dev = [
     "hatchling>=1.33.0",
     "locust>=2.48.0",
+    "pytest-cov>=7.1.0",
 ]
