@@ -189,7 +189,7 @@ class TrainingPipeline:
                     #log optimized threshold
                     self.mlflow_manager.log_params({
                         "optimized_threshold": best_threshold,
-                        "minimum_recall_constraint": 0.90
+                        "minimum_recall_constraint": 0.85   
                     })
 
                     #log metrics to mlflow
@@ -214,27 +214,86 @@ class TrainingPipeline:
             logger.info("All experiments completed successfully.")
 
 
-            #select best model
-            best_model = self.model_selector.select_best_model(experiment_results=experiment_results)
+            #---select best model---
+            # 1. Select the best candidate using validation metrics.
+            best_model = self.model_selector.select_best_model(
+                experiment_results=experiment_results
+            )
 
-            #register the best model
-            model_version = self.mlflow_manager.register_model(model_uri=best_model["model_uri"])
-           
+            # 2. Retrieve the current champion.
+            champion_version = self.mlflow_manager.get_champion_version()
 
-            logger.info(f"Registred best model: {best_model["experiment_name"]}")
-            logger.info(f"Registred best model version: {model_version.version}")
-            logger.info("Training pipeline completed.")
+            # 3. Compare candidate against champion using the same validation data.
+            if champion_version is not None:
 
-            #Evaluate best model on final test dataset
-            evaluation_pipeline = EvaluationPipeline(best_model=best_model,
-                                                     model_version= str(model_version.version))
+                champion_model = self.mlflow_manager.load_champion_model()
+                champion_threshold = self.mlflow_manager.load_champion_threshold()
+
+                champion_metrics = self.model_evaluator.model_evaluate(
+                    model=champion_model,
+                    X_val=X_val,
+                    y_val=y_val,
+                    threshold=champion_threshold,
+                    model_name="current_champion"
+                )
+
+                candidate_cost = best_model["metrics"]["business_cost"]
+                champion_cost = champion_metrics["business_cost"]
+
+                candidate_ap = best_model["metrics"]["avg_precision"]
+                champion_ap = champion_metrics["avg_precision"]
+
+                candidate_is_better = (
+                    candidate_cost < champion_cost
+                    or (
+                        candidate_cost == champion_cost
+                        and candidate_ap > champion_ap
+                    )
+                )
+
+                if not candidate_is_better:
+                    logger.info(
+                        "Candidate not promoted. Current champion remains unchanged."
+                    )
+
+                    return {
+                        **best_model,
+                        "promotion_status": "not_promoted",
+                        "champion_validation_metrics": champion_metrics
+                    }
+
+            # 4. Register the accepted candidate.
+            model_version = self.mlflow_manager.register_model(
+                model_uri=best_model["model_uri"]
+            )
+
+            logger.info(
+                "Registered candidate: %s",
+                best_model["experiment_name"]
+            )
+
+            # 5. Evaluate on the final test dataset.
+            evaluation_pipeline = EvaluationPipeline(
+                best_model=best_model,
+                model_version=str(model_version.version)
+            )
 
             final_metrics = evaluation_pipeline.run_pipeline()
 
-            logger.info(f"Best model promoted as champion...")
-            logger.info(f"Final metrics: {final_metrics}")
-            
-            return best_model
+            # 6. Promote the candidate.
+            self.mlflow_manager.set_champion_alias(
+                model_version=str(model_version.version)
+            )
+
+            logger.info("Candidate promoted as champion.")
+            logger.info("Final test metrics: %s", final_metrics)
+
+            return {
+                **best_model,
+                "promotion_status": "promoted",
+                "model_version": str(model_version.version),
+                "final_test_metrics": final_metrics
+            }
 
         except Exception:
             logger.exception("Training Pipeline Failed.")

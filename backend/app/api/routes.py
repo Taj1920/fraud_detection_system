@@ -1,4 +1,4 @@
-import joblib
+import mlflow
 import pandas as pd
 from fastapi import FastAPI,APIRouter,status,HTTPException,Request,Depends
 from fastapi.concurrency import run_in_threadpool
@@ -45,6 +45,48 @@ def conv_to_df(data):
     if not data:
         return pd.DataFrame()
     return pd.DataFrame(data)
+
+
+#system health
+@router.get("/health",status_code=status.HTTP_200_OK,response_model=SystemHealth)
+def get_system_health():
+    health_status = {
+        "api": True,
+        "database": False,
+        "kafka": False,
+        "model": False
+    }
+    
+    #mysql-database
+    try:
+        conn=get_connection()
+        if conn.is_connected():
+            health_status["database"] = True
+    except Exception as e:
+        logger.error(f"Health check DB error: {str(e)}")
+        health_status["database"] = False
+
+    #kafka
+    try:
+        producer = KafkaProducer(bootstrap_servers=settings.kafka_bootstrap_servers)
+        health_status["kafka"]=True
+        producer.close()
+    except Exception as e:
+        logger.error(f"Health check Kafka error: {str(e)}")
+        health_status["kafka"]=False
+
+    #model
+    try:
+        model = mlflow.sklearn.load_model(
+            f"models:/{settings.mlflow_model_name}@champion"
+        )
+        health_status["model"] = model is not None
+
+    except Exception as e:
+        logger.error(f"Health check model error: {str(e)}")
+        health_status["model"] = False
+    
+    return health_status
 
 #fraud prediction
 @router.post("/predict",response_model=ModelResponse,status_code=status.HTTP_200_OK)
@@ -279,48 +321,6 @@ def get_hourly_transaction():
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to fetch hourly transactins"
         )
-
-#system health
-@router.get("/health",status_code=status.HTTP_200_OK,response_model=SystemHealth)
-def get_system_health():
-    health_status = {
-        "api": True,
-        "database": False,
-        "kafka": False,
-        "model": False
-    }
-    
-    #mysql-database
-    try:
-        conn=get_connection()
-        if conn.is_connected():
-            health_status["database"] = True
-    except Exception as e:
-        logger.error(f"Health check DB error: {str(e)}")
-        health_status["database"]=str(e)
-
-    #kafka
-    try:
-        producer = KafkaProducer(bootstrap_servers=settings.kafka_bootstrap_servers)
-        health_status["kafka"]=True
-        producer.close()
-    except Exception as e:
-        logger.error(f"Health check Kafka error: {str(e)}")
-        health_status["kafka"]=str(e)
-
-    #model
-    try:
-        ROOT_DIR = Path(__file__).resolve().parents[3]
-        best_model_path = ROOT_DIR / "models" / "artifacts" / "best_model" / "model.pkl"
-        joblib.load(best_model_path)
-        health_status["model"]=True
-    except Exception as e:
-        logger.error(f"Health check model error: {str(e)}")
-        health_status["model"]=str(e)
-    
-    return health_status
-
-
 
 # fraud alerts
 @router.get("/alerts",status_code=status.HTTP_200_OK)
