@@ -3,19 +3,18 @@ stages:
     cmd: uv run python scripts/train_model.py
     deps:
       - data/raw/FraudTrain.csv
+      - data/raw/FraudTest.csv
       - scripts/train_model.py
       - src/fraud_detection/pipelines/training_pipeline.py
+      - src/fraud_detection/pipelines/evaluation_pipeline.py
       - src/fraud_detection/data/ingestion.py
       - src/fraud_detection/data/validation.py
       - src/fraud_detection/features/build_features.py
       - src/fraud_detection/models/evaluate.py
       - src/fraud_detection/models/train.py
-      - src/fraud_detection/models/artifacts.py
+      - src/fraud_detection/models/threshold_optimizer.py
+      - src/fraud_detection/models/model_selector.py
+      - src/fraud_detection/configs/model_configs.py
       - src/fraud_detection/utils/mlflow_manager.py
       - src/fraud_detection/utils/settings.py
       - src/fraud_detection/utils/logger.py
-    outs:
-      - models/artifacts/xgb_pipeline.pkl
-      - models/artifacts/threshold.json
-    metrics:
-      - models/artifacts/metrics.json
