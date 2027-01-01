@@ -1,5 +1,21 @@
 services:
   # --------------------------------
+  # Fraud Analyst React Frontend
+  # --------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    container_name: fraud_frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      fastapi:
+        condition: service_started
+
+  # --------------------------------
   # MySQL Database
   # --------------------------------
   mysql:
