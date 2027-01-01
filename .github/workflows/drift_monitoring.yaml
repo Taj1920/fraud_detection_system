@@ -12,6 +12,7 @@ jobs:
   drift-monitoring:
     name: Run Data Drift Monitoring
     runs-on: [self-hosted, Windows, X64]
+
     defaults:
       run:
         shell: powershell -ExecutionPolicy Bypass -Command ". '{0}'"
@@ -26,25 +27,20 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
 
-      - name: Configure DVC Google Drive remote
+      - name: Pull DVC datasets
         env:
-          DVC_GDRIVE_CLIENT_ID: \${{ secrets.DVC_GDRIVE_CLIENT_ID }}
-          DVC_GDRIVE_CLIENT_SECRET: \${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
+          GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
         run: |
-          uv run dvc remote modify --local gdrive_remote gdrive_client_id "$env:DVC_GDRIVE_CLIENT_ID"
-          uv run dvc remote modify --local gdrive_remote gdrive_client_secret "$env:DVC_GDRIVE_CLIENT_SECRET"
-          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account false
-
-      - name: Pull reference data
-        run: uv run dvc pull
+          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account true
+          uv run dvc pull
 
       - name: Run drift monitoring
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
-          DB_USER: \${{ secrets.DB_USER }}
-          DB_PASSWORD: \${{ secrets.DB_PASSWORD }}
-          DB_NAME: \${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: ${{ secrets.DB_NAME }}
           MLFLOW_TRACKING_URI: http://localhost:5000
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
