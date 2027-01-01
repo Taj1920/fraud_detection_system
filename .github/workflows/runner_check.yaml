@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
 
+      - name: Verify Docker daemon access
+        run: docker info
+        
       - name: Configure DVC Google Drive remote
         env:
           DVC_GDRIVE_CLIENT_ID: ${{ secrets.DVC_GDRIVE_CLIENT_ID }}
