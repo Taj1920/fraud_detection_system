@@ -9,6 +9,12 @@ def insert_prediction(data: dict):
     conn = get_connection()
     cursor = conn.cursor()
 
+    prediction = data.get("prediction")
+    if str(prediction).strip() in {"1", "Fraud"}:
+        prediction = "Fraud"
+    elif str(prediction).strip() in {"0", "Not Fraud"}:
+        prediction = "Not Fraud"
+
     query = """
     INSERT INTO predictions (category,amt,gender,state,city_pop,age,hour,day,
     distance,trans_num, prediction, fraud_probability)
@@ -26,7 +32,7 @@ def insert_prediction(data: dict):
         data.get("day"),
         data.get("distance"),
         data.get("trans_num"),
-        data.get("prediction"),
+        prediction,
         data.get("fraud_probability")
     )
 
@@ -84,7 +90,7 @@ def current_transactions(days):
         query = """
                 SELECT COUNT(*) AS total_transactions,
                        SUM(amt) AS total_amount,
-                       SUM(CASE WHEN prediction LIKE 'Fraud%' THEN 1 ELSE 0 END)
+                       SUM(CASE WHEN prediction = '1' OR prediction LIKE 'Fraud%' THEN 1 ELSE 0 END)
                           AS fraud_transactions
                 FROM predictions
                 WHERE created_at>= NOW() - INTERVAL %s DAY
@@ -105,7 +111,7 @@ def prev_transactions(days):
         query = """
                 SELECT COUNT(*) AS total_transactions,
                        SUM(amt) AS total_amount,
-                       SUM(CASE WHEN prediction LIKE 'Fraud%' THEN 1 ELSE 0 END)
+                       SUM(CASE WHEN prediction = '1' OR prediction LIKE 'Fraud%' THEN 1 ELSE 0 END)
                           AS fraud_transactions
                 FROM predictions
                 WHERE created_at BETWEEN
@@ -125,7 +131,8 @@ def get_fraud_transactions():
     cursor = conn.cursor(dictionary=True)
     try:
         query = """
-                SELECT * FROM predictions WHERE prediction LIKE 'Fraud%'
+                SELECT * FROM predictions
+                WHERE prediction = '1' OR prediction LIKE 'Fraud%'
                 """
         cursor.execute(query)
         return cursor.fetchall()
@@ -140,7 +147,8 @@ def get_non_fraud_transactions():
     cursor = conn.cursor(dictionary=True)
     try:
         query = """
-                SELECT * FROM predictions WHERE prediction='Not Fraud'
+                SELECT * FROM predictions
+                WHERE prediction = '0' OR prediction='Not Fraud'
                 """
         cursor.execute(query)
         return cursor.fetchall()
@@ -156,7 +164,7 @@ def get_alert_transactions():
     try:
         query = """
                 SELECT * FROM predictions 
-                WHERE prediction LIKE 'Fraud%'
+                WHERE (prediction = '1' OR prediction LIKE 'Fraud%')
                       AND
                       fraud_probability>=0.7
 
@@ -175,7 +183,7 @@ def get_high_alert_transactions():
     try:
         query = """
             SELECT * FROM predictions 
-            WHERE prediction LIKE 'Fraud%'
+            WHERE (prediction = '1' OR prediction LIKE 'Fraud%')
                 AND
                 fraud_probability>=0.9
                 """
@@ -193,7 +201,7 @@ def get_medium_alert_transactions():
     try:
         query = """
             SELECT * FROM predictions 
-            WHERE prediction LIKE 'Fraud%'
+            WHERE (prediction = '1' OR prediction LIKE 'Fraud%')
                 AND
                 fraud_probability BETWEEN 0.7 AND 0.89
                 """
@@ -248,7 +256,8 @@ def todays_fraud_transactions():
         query = """
                 SELECT COUNT(*) AS todays_fraud
                 FROM predictions
-                WHERE prediction LIKE 'Fraud%' AND DATE(created_at)=CURDATE()
+                WHERE (prediction = '1' OR prediction LIKE 'Fraud%')
+                  AND DATE(created_at)=CURDATE()
                 """
         cursor.execute(query)
         return cursor.fetchone()
@@ -265,7 +274,8 @@ def yesterdays_fraud_transactions():
         query = """
                 SELECT COUNT(*) AS yesterdays_fraud
                 FROM predictions
-                WHERE prediction LIKE 'Fraud%' AND DATE(created_at)=CURDATE() - INTERVAL 1 DAY
+                WHERE (prediction = '1' OR prediction LIKE 'Fraud%')
+                  AND DATE(created_at)=CURDATE() - INTERVAL 1 DAY
                 """
         cursor.execute(query)
         return cursor.fetchone()
