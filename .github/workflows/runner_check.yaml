@@ -26,19 +26,14 @@ jobs:
 
       - name: Verify Docker daemon access
         run: docker info
-        
-      - name: Configure DVC Google Drive remote
-        env:
-          DVC_GDRIVE_CLIENT_ID: ${{ secrets.DVC_GDRIVE_CLIENT_ID }}
-          DVC_GDRIVE_CLIENT_SECRET: ${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
-        run: |
-          uv run dvc remote modify --local gdrive_remote gdrive_client_id "$env:DVC_GDRIVE_CLIENT_ID"
-          uv run dvc remote modify --local gdrive_remote gdrive_client_secret "$env:DVC_GDRIVE_CLIENT_SECRET"
-          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account false
 
       - name: Pull DVC data
-        run: uv run dvc pull
-
+        env:
+          GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
+        run: |
+          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account true
+          uv run dvc pull
+          
       - name: Verify datasets
         run: |
           if (-not (Test-Path "data/raw/FraudTrain.csv")) {
