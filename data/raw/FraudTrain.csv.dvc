@@ -3,3 +3,4 @@ outs:
   size: 351238196
   hash: md5
   path: FraudTrain.csv
+  isexec: true

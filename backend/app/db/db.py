@@ -14,6 +14,7 @@ def get_connection(retries=5, delay=3):
         try:
             conn = mysql.connector.connect(
                 host=settings.db_host,
+                port=settings.db_port,
                 user=settings.db_user,
                 password=settings.db_password,
                 database=settings.db_name,

@@ -36,12 +36,17 @@ jobs:
       - name: Pull DVC data
         run: uv run dvc pull
 
-      - name: Verify reference dataset
+      - name: Verify datasets
         run: |
           if (-not (Test-Path "data/raw/FraudTrain.csv")) {
             throw "FraudTrain.csv is missing after dvc pull."
           }
-          Write-Output "Reference dataset is available."
+
+          if (-not (Test-Path "data/raw/FraudTest.csv")) {
+            throw "FraudTest.csv is missing after dvc pull."
+          }
+
+          Write-Output "Both datasets are available."
 
       - name: Verify MySQL and MLflow connectivity
         env:

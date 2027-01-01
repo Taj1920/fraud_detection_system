@@ -10,11 +10,11 @@ from fraud_detection.utils.settings import settings
 logger = get_logger(__name__)
 
 class MLflowManager:
-    def __init__(self, experiment_name : str = "fraud-detection-system-proxy-test"):
+    def __init__(self, experiment_name : str | None = None):
 
         mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
 
-        self.experiment_name = experiment_name
+        self.experiment_name = (experiment_name or settings.mlflow_experiment_name)
 
         experiment = mlflow.get_experiment_by_name(self.experiment_name)
 

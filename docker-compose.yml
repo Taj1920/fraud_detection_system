@@ -9,12 +9,14 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_USER}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$${MYSQL_ROOT_PASSWORD}\""]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -75,6 +77,9 @@ services:
       --allowed-hosts "mlflow:5000,localhost:5000,127.0.0.1:5000"
     ports:
       - "5000:5000"
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME}
     volumes:
       - mlflow_data:/mlflow
     healthcheck:
@@ -103,6 +108,7 @@ services:
       DB_PORT: 3306
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME}
     command: >
       uv run --no-sync uvicorn
       backend.app.main:app
@@ -136,6 +142,7 @@ services:
       GROUP_ID: fraud_prediction_group
       API_URL: http://fastapi:8000
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME}
     command: >
       uv run --no-sync python -m backend.app.kafka.consumer
     depends_on:
@@ -169,7 +176,7 @@ services:
         condition: service_healthy
 
 
-    # --------------------------------
+  # --------------------------------
   # Transaction Producer (Optional)
   # --------------------------------
   producer:
@@ -192,7 +199,7 @@ services:
 
 
   # --------------------------------
-  # Model Training (Manual)
+  # Model Training
   # --------------------------------
   trainer:
     build: .
@@ -204,14 +211,41 @@ services:
       - .env
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME}
     volumes:
-      - ./data:/app/data:ro
+      - ./data:/app/data
     command: >
-      uv run --no-sync python scripts/train_model.py
+      uv run --no-sync dvc repro --force
     depends_on:
       mlflow:
         condition: service_healthy
 
+  # --------------------------------
+  # Data Drift Monitoring
+  # --------------------------------
+  monitoring:
+    build: .
+    image: fraud-detection-app:latest
+    container_name: fraud_drift_monitoring
+    profiles:
+      - monitoring
+    env_file:
+      - .env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME}
+    volumes:
+      - ./data:/app/data:ro
+      - ./reports:/app/reports
+    command: >
+      uv run --no-sync python scripts/monitor_data_drift.py
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
 
 volumes:
   mysql_data:

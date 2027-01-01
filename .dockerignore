@@ -19,6 +19,5 @@ mlflow.db
 mlartifacts/
 mlruns/
 
-
 notebooks/
 tests/
