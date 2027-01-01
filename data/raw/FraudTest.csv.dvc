@@ -3,3 +3,4 @@ outs:
   size: 150354339
   hash: md5
   path: FraudTest.csv
+  isexec: true

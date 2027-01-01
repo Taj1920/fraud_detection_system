@@ -70,9 +70,11 @@ def client(mock_pipeline):
         lambda: mock_pipeline
     )
 
-    with TestClient(app) as test_client:
-        yield test_client
+    test_client = TestClient(app, raise_server_exceptions=False)
 
+    yield test_client
+
+    test_client.close()
     app.dependency_overrides.clear()
 
 

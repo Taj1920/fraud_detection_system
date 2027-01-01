@@ -8,16 +8,24 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 # Copy dependency definitions
 COPY pyproject.toml uv.lock ./
 
-# Install dependencies without installing the project yet
+# Install runtime dependencies
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Copy application code
-COPY src/ ./src/ 
+# Copy application source code
+COPY src/ ./src/
 COPY backend/ ./backend/
 COPY scripts/ ./scripts/
+
+# Copy DVC pipeline configuration
+COPY dvc.yaml dvc.lock .dvcignore ./
+COPY .dvc/ ./.dvc/
 
 # Install the project
 RUN uv sync --frozen --no-dev
 
-# Run the training pipeline
+# Python configuration
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Default command (overridden by Docker Compose services)
 CMD ["uv", "run", "--no-sync", "python", "scripts/train_model.py"]

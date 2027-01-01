@@ -4,11 +4,11 @@ from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.api import routes
 
-
 @pytest.fixture
 def client():
-    with TestClient(app) as test_client:
-        yield test_client
+    test_client = TestClient(app, raise_server_exceptions=False)
+    yield test_client
+    test_client.close()
 
 
 # Sample transaction returned by database

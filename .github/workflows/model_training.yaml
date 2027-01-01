@@ -1,0 +1,75 @@
+name: Automated Model Training
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fraud-model-training
+  cancel-in-progress: false
+
+jobs:
+  model-training:
+    name: Train and Evaluate Fraud Detection Model
+    runs-on: [self-hosted, Windows, X64]
+
+    defaults:
+      run:
+        shell: powershell -ExecutionPolicy Bypass -Command ". '{0}'"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Verify Docker Compose
+        run: docker compose version
+
+      - name: Configure DVC Google Drive remote
+        env:
+          DVC_GDRIVE_CLIENT_ID: ${{ secrets.DVC_GDRIVE_CLIENT_ID }}
+          DVC_GDRIVE_CLIENT_SECRET: ${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
+        run: |
+          uv run dvc remote modify --local gdrive_remote gdrive_client_id "$env:DVC_GDRIVE_CLIENT_ID"
+          uv run dvc remote modify --local gdrive_remote gdrive_client_secret "$env:DVC_GDRIVE_CLIENT_SECRET"
+          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account false
+
+      - name: Pull DVC datasets
+        run: uv run dvc pull
+
+      - name: Verify datasets
+        run: |
+          if (-not (Test-Path "data/raw/FraudTrain.csv")) {
+            throw "FraudTrain.csv is missing."
+          }
+
+          if (-not (Test-Path "data/raw/FraudTest.csv")) {
+            throw "FraudTest.csv is missing."
+          }
+
+          Write-Output "Both datasets are available."
+
+      - name: Verify MLflow
+        run: |
+          $mlflow = Invoke-RestMethod http://localhost:5000/health
+
+          if ($mlflow -ne "OK") {
+            throw "MLflow health check failed."
+          }
+
+          Write-Output "MLflow is healthy."
+
+      - name: Run model training inside Docker
+        run: |
+          docker compose --profile training run --build --rm `
+            -e MLFLOW_TRACKING_URI=http://mlflow:5000 `
+            -e PYTHONIOENCODING=utf-8 `
+            -e PYTHONUTF8=1 `
+            trainer sh -c "uv run --no-sync dvc config core.no_scm true && uv run --no-sync dvc config cache.type copy && uv run --no-sync dvc repro --force"
