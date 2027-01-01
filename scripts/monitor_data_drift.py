@@ -1,3 +1,4 @@
+import os
 import mlflow
 from fraud_detection.monitoring.data_loader import DriftDataLoader
 from fraud_detection.monitoring.drift_detector import DataDriftDetector
@@ -34,6 +35,16 @@ def main():
         monitor = DriftMonitor()
         decision = monitor.evaluate_drift(drift_metrics)
 
+        # 4.1 Send retraining decision to GitHub Actions
+        github_output = os.getenv("GITHUB_OUTPUT")
+
+        if github_output:
+            should_retrain = decision["status"] == "ALERT"
+
+            with open(github_output, "a", encoding="utf-8") as file:
+                file.write(
+                    f"should_retrain={str(should_retrain).lower()}\n"
+                )
         # 5. Log numeric metrics
         mlflow_manager.log_metrics({
             "drift_share": drift_metrics["drift_share"],
