@@ -32,17 +32,14 @@ jobs:
       - name: Verify Docker Compose
         run: docker compose version
 
-      - name: Configure DVC Google Drive remote
-        env:
-          DVC_GDRIVE_CLIENT_ID: ${{ secrets.DVC_GDRIVE_CLIENT_ID }}
-          DVC_GDRIVE_CLIENT_SECRET: ${{ secrets.DVC_GDRIVE_CLIENT_SECRET }}
-        run: |
-          uv run dvc remote modify --local gdrive_remote gdrive_client_id "$env:DVC_GDRIVE_CLIENT_ID"
-          uv run dvc remote modify --local gdrive_remote gdrive_client_secret "$env:DVC_GDRIVE_CLIENT_SECRET"
-          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account false
-
+      
       - name: Pull DVC datasets
-        run: uv run dvc pull
+        env:
+          GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
+        run: |
+          uv run dvc remote modify --local gdrive_remote gdrive_use_service_account true
+          uv run dvc pull
+
 
       - name: Validate environment configuration
         env:
