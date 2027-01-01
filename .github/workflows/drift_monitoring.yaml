@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   drift-monitoring:
@@ -35,6 +36,7 @@ jobs:
           uv run dvc pull
 
       - name: Run drift monitoring
+        id: drift
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
@@ -45,3 +47,31 @@ jobs:
           PYTHONIOENCODING: utf-8
           PYTHONUTF8: "1"
         run: uv run python scripts/monitor_data_drift.py
+      
+      - name: Trigger model training if drift detected
+        if: steps.drift.outputs.should_retrain == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_REF: ${{ github.ref_name }}
+        run: |
+          $uri = "https://api.github.com/repos/$env:GH_REPOSITORY/actions/workflows/model_training.yaml/dispatches"
+
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+          }
+
+          $body = @{
+            ref = $env:GH_REF
+          } | ConvertTo-Json
+
+          Invoke-RestMethod `
+            -Uri $uri `
+            -Method POST `
+            -Headers $headers `
+            -ContentType "application/json" `
+            -Body $body
+
+          Write-Output "Model training workflow triggered."
